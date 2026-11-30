@@ -1,0 +1,15 @@
+# Changelog
+
+## 2.0.0
+
+- New visual design: starfield scene, textured animated Sun with limb darkening and corona, stranglet drawn as a black lensing core with a dark trail; post-impact composition with the wounded Sun as the origin of a flowing plasma stream.
+- Canon timeline: launch on 2505-12-25 00:00 UTC from 23.87 ly at 0.998 c; computed milestones (launch light reaching the Sun, Oort cloud, heliopause, planetary orbits, photosphere impact). One-click load into the private schedule; optional "next milestone" countdown for the party on Exact date.
+- Interface in international English; code and settings renamed. Module ID is now `darkstar-solar-line` (was `darkstar-linha-solar`).
+- "Animated effects" client setting; animations also stop under prefers-reduced-motion.
+- Narrow strips wrap the reading instead of truncating it.
+- Errors in hooks are contained; no build-number checks (forward compatible across v14 builds).
+- Published on GitHub with a manifest URL and an automated release workflow.
+
+## 1.0.0
+
+- First version (Portuguese UI, ID `darkstar-linha-solar`).

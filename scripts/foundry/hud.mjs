@@ -1,0 +1,153 @@
+/**
+ * HUD: a single instance, centred on the usable map area (#ui-middle), below scene navigation.
+ * Only the strip takes pointer events; the root is transparent to the canvas.
+ * Renders from the GM private view (on the GM client) or the public projection (players).
+ */
+import { buildModel, stateName } from "../core/model.mjs";
+import { renderStrip } from "../core/render.mjs";
+import { t } from "../core/i18n.mjs";
+import { MOD, visibleToParty } from "./storage.mjs";
+
+const ROOT_ID = "darkstar-solar-line-hud";
+
+export class SolarLineHud {
+  constructor({ ctrl, time, openConsole }) {
+    this.ctrl = ctrl;
+    this.time = time;
+    this.openConsole = openConsole;
+    this.open = false;
+    this.dscOpen = false;
+    this._queued = false;
+    this._lastHTML = null;
+  }
+
+  mount() {
+    if (this._mounted) return this.schedule();
+    this._mounted = true;
+    let root = document.getElementById(ROOT_ID);
+    if (!root) {
+      root = document.createElement("div");
+      root.id = ROOT_ID;
+      root.className = "dsl-root";
+      document.body.appendChild(root);
+    }
+    this.root = root;
+    root.addEventListener("click", (ev) => this._click(ev));
+    root.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && (this.open || this.dscOpen)) {
+        this.open = false;
+        this.dscOpen = false;
+        this.schedule();
+        ev.stopPropagation();
+      }
+    });
+    window.addEventListener("resize", () => this.position());
+    if (typeof ResizeObserver === "function") {
+      const obs = new ResizeObserver(() => this.position());
+      for (const sel of ["#ui-middle", "#ui-right", "#sidebar", "#scene-navigation", "#navigation"]) {
+        const el = document.querySelector(sel);
+        if (el) obs.observe(el);
+      }
+    }
+    this.schedule();
+  }
+
+  /** Coalesces several causes (core hook + calendar hook) into a single render. */
+  schedule() {
+    if (this._queued) return;
+    this._queued = true;
+    const run = () => {
+      this._queued = false;
+      this.render();
+    };
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(run);
+    else setTimeout(run, 0);
+  }
+
+  _view(now) {
+    if (game.user.isGM) return this.ctrl.gmView(now);
+    if (!visibleToParty()) return null;
+    return this.ctrl.published();
+  }
+
+  render() {
+    if (!this.root) return;
+    const now = this.time.now();
+    const model = buildModel(this._view(now), now, this.time.fmt());
+    const isGM = !!game.user.isGM;
+    const pubDsc = this.ctrl.dscPublic();
+    let dsc = null;
+    if (pubDsc.enabled) {
+      dsc = { signals: pubDsc.signals };
+      if (isGM) dsc.private = this.ctrl.privateSchedule()?.dsc ?? null;
+    }
+    const badges = [];
+    if (isGM) {
+      const pub = this.ctrl.published();
+      badges.push(pub ? t("DSL.Hud.GmBadge", { state: stateName(pub.state) }) : t("DSL.Hud.GmBadgeNothing"));
+      if (!visibleToParty()) badges.push(t("DSL.Hud.HiddenBadge"));
+    }
+    const html = renderStrip(model, {
+      id: "dsl-hud",
+      open: this.open,
+      dscOpen: this.dscOpen,
+      collapsed: game.settings.get(MOD, "collapsed"),
+      still: game.settings.get(MOD, "animations") === false,
+      isGM,
+      badges,
+      dsc
+    });
+    if (html !== this._lastHTML) {
+      const active = document.activeElement;
+      const focusClass = this.root.contains(active) ? [...active.classList].find((c) => c.startsWith("dsl-")) : null;
+      this.root.innerHTML = html;
+      this._lastHTML = html;
+      if (focusClass) this.root.querySelector(`.${focusClass}`)?.focus({ preventScroll: true });
+    }
+    this.root.hidden = !html;
+    this.position();
+  }
+
+  _click(ev) {
+    const b = ev.target.closest("button");
+    if (!b || !this.root.contains(b)) return;
+    const has = (c) => b.classList.contains(c);
+    if (has("dsl-read")) {
+      this.open = !this.open;
+      this.schedule();
+    } else if (has("dsl-collapse")) game.settings.set(MOD, "collapsed", true);
+    else if (has("dsl-expand")) game.settings.set(MOD, "collapsed", false);
+    else if (has("dsl-dsc-btn")) {
+      this.dscOpen = !this.dscOpen;
+      this.schedule();
+    } else if (has("dsl-console-btn")) this.openConsole?.();
+  }
+
+  position() {
+    if (!this.root) return;
+    const middle = document.getElementById("ui-middle") ?? document.getElementById("board");
+    let left = 0;
+    let width = window.innerWidth;
+    let top = 0;
+    if (middle) {
+      const r = middle.getBoundingClientRect();
+      if (r.width > 0) {
+        left = r.left;
+        width = r.width;
+        top = r.top;
+      }
+    } else {
+      const sb = document.getElementById("sidebar");
+      if (sb) width = sb.getBoundingClientRect().left;
+    }
+    const nav = document.getElementById("scene-navigation") ?? document.getElementById("navigation");
+    if (nav) {
+      const rn = nav.getBoundingClientRect();
+      if (rn.height > 0 && rn.top < top + 160) top = Math.max(top, rn.bottom);
+    }
+    const offset = Number(game.settings.get(MOD, "offset")) || 0;
+    this.root.style.left = `${Math.round(left + width / 2)}px`;
+    this.root.style.top = `${Math.round(top + offset)}px`;
+    this.root.style.setProperty("--dsl-max-width", `${Math.max(240, Math.round(width - 24))}px`);
+  }
+}

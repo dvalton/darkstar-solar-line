@@ -1,0 +1,22 @@
+{
+  "id": "darkstar-solar-line",
+  "title": "Darkstar: Solar Line",
+  "description": "An observatory strip above the map: the stranglet's approach to the Sun and, after impact, the solar structure left before planetary ejection. Two independent audience selectors (party and GM), explicit publishing, minimal public projection, and a canon timeline computed from the 2505 launch.",
+  "version": "2.0.0",
+  "authors": [{ "name": "dvalton", "url": "https://github.com/dvalton" }],
+  "url": "https://github.com/dvalton/darkstar-solar-line",
+  "bugs": "https://github.com/dvalton/darkstar-solar-line/issues",
+  "readme": "https://github.com/dvalton/darkstar-solar-line#readme",
+  "license": "https://github.com/dvalton/darkstar-solar-line/blob/main/LICENSE",
+  "manifest": "https://github.com/dvalton/darkstar-solar-line/releases/latest/download/module.json",
+  "download": "https://github.com/dvalton/darkstar-solar-line/releases/download/v2.0.0/darkstar-solar-line.zip",
+  "compatibility": { "minimum": "14" },
+  "esmodules": ["scripts/main.mjs"],
+  "styles": ["styles/solar-line.css"],
+  "languages": [{ "lang": "en", "name": "English", "path": "lang/en.json" }],
+  "relationships": {
+    "recommends": [
+      { "id": "foundryvtt-simple-calendar-reborn", "type": "module", "reason": "Optional calendar. Without it, the Foundry native clock is used." }
+    ]
+  }
+}
