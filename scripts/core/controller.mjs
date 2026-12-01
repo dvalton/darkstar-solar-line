@@ -8,7 +8,7 @@
  * The publication draft lives only in memory and disappears on cancel or reload.
  */
 import { isState } from "./math.mjs";
-import { buildProjection, buildPrivateView, normalizePrivate, isValidProjection, validateForState } from "./projection.mjs";
+import { buildProjection, buildPrivateView, normalizePrivate, isValidProjection, validateForState, applyCanon } from "./projection.mjs";
 import { t } from "./i18n.mjs";
 
 export function normalizeDscPublic(x) {
@@ -21,12 +21,21 @@ export function normalizeDscPublic(x) {
   return { enabled: x.enabled === true, signals };
 }
 
-export function createController({ store, isGM, makeId = () => Math.random().toString(36).slice(2, 10) }) {
+/**
+ * @param {object} o
+ * @param {(stored:object)=>object|null} [o.canon] canon instants for a stored schedule (see core/canon.mjs canonInstants)
+ */
+export function createController({ store, isGM, makeId = () => Math.random().toString(36).slice(2, 10), canon = () => null }) {
   let draft = null; // { state } — memory only
   const gmOnly = () => {
     if (!isGM()) throw new Error(t("DSL.Error.GmOnly"));
   };
-  const readPrivate = () => (isGM() ? normalizePrivate(store.private.read()) : null);
+  const readStored = () => (isGM() ? normalizePrivate(store.private.read()) : null);
+  /** Effective schedule (canon applied). This is what views, previews and publication use. */
+  const readPrivate = () => {
+    const p = readStored();
+    return p ? applyCanon(p, p.useCanon ? canon(p) : null) : null;
+  };
 
   return {
     // ---------- public reading (any client) ----------
@@ -54,12 +63,22 @@ export function createController({ store, isGM, makeId = () => Math.random().toS
     },
 
     // ---------- private schedule ----------
+    /** Effective schedule (canon applied). */
     privateSchedule() {
       return isGM() ? readPrivate() : null;
     },
+    /** Stored schedule as typed by the GM (manual values kept even in canon mode). */
+    storedSchedule() {
+      return isGM() ? readStored() : null;
+    },
+    canonStatus() {
+      if (!isGM()) return null;
+      const p = readStored();
+      return canon(p) ?? null;
+    },
     async savePrivate(changes) {
       gmOnly();
-      const p = normalizePrivate({ ...readPrivate(), ...changes });
+      const p = normalizePrivate({ ...readStored(), ...changes });
       if (!p.canary) p.canary = `DSL-${makeId()}${makeId()}`;
       await store.private.write(p);
       return p;

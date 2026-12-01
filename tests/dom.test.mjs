@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import { createServer, createCalendar, createGregorianCalendar, createGame, DAY } from "./fakes.mjs";
 import { TimeAdapter } from "../scripts/foundry/time.mjs";
+import { canonInstants } from "../scripts/core/canon.mjs";
 
 let SolarLineHud;
 let createConsoleClass;
@@ -140,6 +141,7 @@ describe("GM console in a simulated DOM", () => {
     const { srv, time } = prepare({ gm: true });
     const gm = srv.session("gm", { gm: true });
     const pl = srv.session("p", { gm: false });
+    await gm.ctrl.savePrivate({ useCanon: false }); // this flow exercises manual dates
     let changes = 0;
     const Console = createConsoleClass({ ctrl: gm.ctrl, time, onChange: () => changes++ });
     const app = new Console();
@@ -204,34 +206,46 @@ describe("GM console in a simulated DOM", () => {
     assert.ok(changes >= 1);
   });
 
-  test("canon: on a Gregorian calendar the button loads launch and impact; nothing is published", async () => {
+  test("canon on a Gregorian calendar: dates locked to the canon, milestone table includes the ejection", async () => {
     const { srv, time } = prepare({ gm: true, cal: createGregorianCalendar(), worldTime: 0 });
-    const gm = srv.session("gm", { gm: true });
+    const canon = (stored) => canonInstants({ provider: time.provider, launchAnchor: stored?.canonAnchor ?? null });
+    const gm = srv.session("gm", { gm: true, canon });
     const app = new (createConsoleClass({ ctrl: gm.ctrl, time, onChange: () => {} }))();
     await app.render();
-    assert.match(app.element.querySelector(".dsl-canon").textContent, /verified as Gregorian/);
-    app.element.querySelector(".dsl-canon-load").click();
+    const el = app.element;
+    assert.equal(el.querySelector("[name=useCanon]").checked, true);
+    assert.match(el.querySelector(".dsl-form").textContent, /verified as Gregorian/);
+    assert.ok(el.querySelector(".dsl-dates").disabled, "date fields are read-only canon values");
+    assert.equal(el.querySelector('[name="impact-year"]').value, "2529");
+    assert.equal(el.querySelector('[name="impact-day"]').value, "25");
+    const table = el.querySelector(".dsl-canon").textContent;
+    for (const s of ["Heliopause · enters the Solar System", "Launch light reaches the Sun", "Ejection threshold", "11 January 2530"]) assert.ok(table.includes(s), s);
+    assert.equal(srv.world.public, null, "nothing published");
+    // switching canon off unlocks manual dates
+    const sw = el.querySelector("[name=useCanon]");
+    sw.checked = false;
+    sw.dispatchEvent(new window.Event("change", { bubbles: true }));
     await tick();
-    const p = gm.ctrl.privateSchedule();
-    assert.deepEqual(time.provider.components(p.origin), { year: 2505, month: 12, day: 25, hour: 0, minute: 0, second: 0 });
-    assert.deepEqual(time.provider.components(p.impact), { year: 2529, month: 11, day: 24, hour: 23, minute: 44, second: 49 });
-    assert.equal(srv.world.public, null);
-    assert.match(app.element.querySelector(".dsl-canon").textContent, /Heliopause · enters the Solar System/);
+    assert.equal(gm.ctrl.storedSchedule().useCanon, false);
+    assert.equal(app.element.querySelector(".dsl-dates").disabled, false);
   });
 
-  test("canon: non-Gregorian calendar needs the reference first", async () => {
+  test("canon on a non-Gregorian calendar asks for the launch anchor, then places every event from it", async () => {
     const { srv, time } = prepare({ gm: true });
-    const gm = srv.session("gm", { gm: true });
+    const canon = (stored) => canonInstants({ provider: time.provider, launchAnchor: stored?.canonAnchor ?? null });
+    const gm = srv.session("gm", { gm: true, canon });
     const app = new (createConsoleClass({ ctrl: gm.ctrl, time, onChange: () => {} }))();
     await app.render();
-    assert.match(app.element.querySelector(".dsl-canon").textContent, /not a verified Gregorian calendar/);
-    app.element.querySelector(".dsl-canon-load").click();
+    assert.match(app.element.querySelector(".dsl-form").textContent, /Set the world date that stands for the launch/);
+    const f = app.element.querySelector(".dsl-form");
+    f.querySelector('[name="canonAnchor-day"]').value = "1";
+    f.querySelector('[name="canonAnchor-month"]').value = "1";
+    f.querySelector('[name="canonAnchor-year"]').value = "3";
+    app.element.querySelector(".dsl-save").click();
     await tick();
-    assert.match(app.element.querySelector(".dsl-msg").textContent, /Set the approach reference/);
-    await gm.ctrl.savePrivate({ origin: 10 * DAY });
-    app.element.querySelector(".dsl-canon-load").click();
-    await tick();
-    assert.ok(gm.ctrl.privateSchedule().impact > 10 * DAY);
+    const p = gm.ctrl.privateSchedule();
+    assert.equal(p.origin, 3 * 360 * DAY);
+    assert.ok(p.impact > p.origin && p.ejection > p.impact);
   });
 
   test("DSC in the console: enable, save private note, publish signal", async () => {

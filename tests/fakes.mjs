@@ -125,7 +125,7 @@ export function createServer() {
     world,
     user,
     worldWrites,
-    session(userId, { gm }) {
+    session(userId, { gm, canon }) {
       const client = new Map();
       const received = [];
       const s = { userId, gm, client, received };
@@ -147,7 +147,7 @@ export function createServer() {
         prefs: { read: (k) => client.get(k), write: async (k, v) => void client.set(k, v) }
       };
       let n = 0;
-      s.ctrl = createController({ store, isGM: () => gm, makeId: () => `id${++n}` });
+      s.ctrl = createController({ store, isGM: () => gm, makeId: () => `id${++n}`, ...(canon ? { canon } : {}) });
       s.close = () => sessions.delete(s);
       return s;
     }

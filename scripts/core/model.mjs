@@ -13,7 +13,7 @@ import {
   formatDuration,
   windowUnit
 } from "./math.mjs";
-import { nextMilestone } from "./canon.mjs";
+import { nextMilestone, distanceTicks, distanceAt, logPosition, AU } from "./canon.mjs";
 import { t } from "./i18n.mjs";
 
 export const stateName = (s) => t(`DSL.State.${s}`);
@@ -129,18 +129,32 @@ export function buildModel(view, now, fmt) {
         row("ComputedFor", date(now))
       ];
       if (prog !== null) detail.push(row("Approach", t("DSL.Detail.PathFrom", { pct: pct(prog), date: date(d.origin) })));
-      if (next) detail.push(row("Milestones", t("DSL.Detail.MilestoneAt", { date: date(next.at), dur: dur(next.at - now) })));
+      if (next) detail.push(row("NextMilestone", t("DSL.Detail.MilestoneAt", { name: t(`DSL.Milestone.${next.id}`), date: date(next.at), dur: dur(next.at - now) })));
+      let scene;
+      let sceneText;
+      if (showMilestones) {
+        // Log distance scale: the canon crossings spread out instead of piling up on the Sun.
+        const dist = distanceAt(now, d.impact);
+        scene = { kind: "approach", directional: false, scale: "log", window: null, ticks: distanceTicks(now, d.impact), stranglet: { x: logPosition(dist), estimated: false } };
+        const au = dist / AU;
+        const distText = au >= 10000 ? t("DSL.Detail.DistanceLy", { ly: (dist / 9.4607304725808e15).toFixed(2) }) : t("DSL.Detail.DistanceAu", { au: au >= 10 ? au.toFixed(0) : au.toFixed(3) });
+        detail.push(row("Distance", distText), row("Scale", t("DSL.Detail.ScaleLog")));
+        sceneText = t("DSL.Hud.Scene.LogScale", { dist: distText });
+      } else if (prog !== null) {
+        scene = { kind: "approach", directional: false, scale: true, window: null, stranglet: { x: prog, estimated: false } };
+        sceneText = t("DSL.Hud.Scene.Located", { pct: pct(prog) });
+      } else {
+        scene = { kind: "approach", directional: true, scale: false, window: null, stranglet: null };
+        sceneText = t("DSL.Hud.Scene.Directional");
+      }
       return {
         ...base,
         composition: "approach",
         label: t("DSL.Hud.LabelApproach"),
         main,
         sub,
-        scene:
-          prog !== null
-            ? { kind: "approach", directional: false, scale: true, window: null, stranglet: { x: prog, estimated: false } }
-            : { kind: "approach", directional: true, scale: false, window: null, stranglet: null },
-        sceneText: prog !== null ? t("DSL.Hud.Scene.Located", { pct: pct(prog) }) : t("DSL.Hud.Scene.Directional"),
+        scene,
+        sceneText,
         detail
       };
     }

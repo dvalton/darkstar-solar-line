@@ -32,7 +32,16 @@ function stranglet(s) {
 export function renderScene(scene, text) {
   const layers = [`<div class="dsl-stars"></div>`];
   if (scene?.kind === "approach") {
-    if (scene.scale) layers.push(`<div class="dsl-reticle"></div>`);
+    if (scene.scale === "log") {
+      const ticks = (scene.ticks ?? [])
+        .filter((k) => finite(k.x))
+        .map((k) => {
+          const cls = ["dsl-mtick", k.passed ? "dsl-mtick--passed" : "", k.next ? "dsl-mtick--next" : ""].filter(Boolean).join(" ");
+          return `<span class="${cls}" style="--x:${f3(k.x)}">${k.label ? `<span class="dsl-mtick-label">${esc(k.label)}</span>` : ""}</span>`;
+        })
+        .join("");
+      layers.push(`<div class="dsl-reticle dsl-reticle--log"></div><div class="dsl-mticks" aria-hidden="true">${ticks}</div>`);
+    } else if (scene.scale) layers.push(`<div class="dsl-reticle"></div>`);
     if (scene.directional) layers.push(`<div class="dsl-flow"></div>`);
     const w = scene.window;
     if (w?.haze) layers.push(`<div class="dsl-window dsl-window--haze"></div>`);

@@ -22,7 +22,9 @@ export function emptyPrivate() {
     ejectionMode: "instant", // "instant" | "duration"
     ejection: null,
     ejectionDuration: null, // positive world seconds
-    showMilestones: false,
+    showMilestones: true,
+    useCanon: true, // dates come from the hard-coded canon timeline (core/canon.mjs)
+    canonAnchor: null, // non-Gregorian calendars only: world instant that stands for the launch
     dsc: emptyDsc(),
     canary: null
   };
@@ -50,7 +52,9 @@ export function normalizePrivate(p) {
     ejectionMode: p.ejectionMode === "duration" ? "duration" : "instant",
     ejection: num(p.ejection),
     ejectionDuration: num(p.ejectionDuration),
-    showMilestones: p.showMilestones === true,
+    showMilestones: p.showMilestones !== false,
+    useCanon: p.useCanon !== false,
+    canonAnchor: num(p.canonAnchor),
     canary: typeof p.canary === "string" ? p.canary : null,
     dsc: emptyDsc()
   };
@@ -66,6 +70,24 @@ export function normalizePrivate(p) {
     }
   }
   return out;
+}
+
+/**
+ * Effective schedule: in canon mode the date fields are replaced by the canon instants (already
+ * converted to world time by the Foundry layer). Manual values stay stored, untouched, for when
+ * canon mode is turned off.
+ */
+export function applyCanon(p, canon) {
+  if (!p.useCanon || !canon?.ok) return p;
+  return {
+    ...p,
+    origin: canon.origin,
+    windowStart: canon.windowStart,
+    windowEnd: canon.windowEnd,
+    impact: canon.impact,
+    ejectionMode: "instant",
+    ejection: canon.ejection
+  };
 }
 
 /** Resolved ejection instant (explicit instant, or impact + duration). */

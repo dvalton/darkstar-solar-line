@@ -15,6 +15,7 @@ import { TimeAdapter } from "./foundry/time.mjs";
 import { SolarLineHud } from "./foundry/hud.mjs";
 import { createConsoleClass } from "./foundry/console.mjs";
 import { audit } from "./foundry/audit.mjs";
+import { canonInstants } from "./core/canon.mjs";
 
 const state = { time: null, ctrl: null, hud: null, ConsoleApp: null, console: null, queued: false, reevaluate: false };
 
@@ -110,7 +111,8 @@ Hooks.once(
     state.ctrl = createController({
       store: createFoundryStore(),
       isGM: () => !!game.user?.isGM,
-      makeId: () => foundry.utils.randomID(12)
+      makeId: () => foundry.utils.randomID(12),
+      canon: (stored) => canonInstants({ provider: state.time.provider, launchAnchor: stored?.canonAnchor ?? null })
     });
     if (game.user.isGM && globalThis.foundry?.applications?.api?.ApplicationV2) {
       state.ConsoleApp = createConsoleClass({ ctrl: state.ctrl, time: state.time, onChange: () => scheduleCycle() });

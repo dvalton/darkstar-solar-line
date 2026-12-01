@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0
+
+- Canon timeline is now built in and on by default: launch 2505-12-25 04:12 UTC, impact 2529-12-25 19:33 UTC (8,766 days), ejection 2530-01-11 18:00 UTC, forecast window covering 2529–2530; distance 23.96 ly (≈0.99826 c).
+- Computed crossings (outer/inner Oort cloud, heliopause, Kuiper belt, Neptune, Jupiter, Earth, Mercury) and the launch-light detection moment.
+- Exact date with milestones: logarithmic distance-to-Sun bar with labelled milestone ticks (passed faded, next highlighted), current distance in the detail.
+- "Use the canon timeline" switch in the console; manual dates are kept separately. Non-Gregorian calendars anchor the canon on a launch date you choose.
+
 ## 2.0.2
 
 - Fix: after collapsing, the minimised pill rendered 0 px wide and could not be clicked to expand again.

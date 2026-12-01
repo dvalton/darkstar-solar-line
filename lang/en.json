@@ -56,7 +56,8 @@
         "Estimated": "Stranglet, estimated position.",
         "Located": "Stranglet, position {pct}% of the path from the reference.",
         "Window": "Forecast window shaded near the Sun.",
-        "Structure": "Remaining solar structure {pct}%."
+        "Structure": "Remaining solar structure {pct}%.",
+        "LogScale": "Stranglet on a logarithmic distance scale, {dist}; canon milestones marked."
       }
     },
     "Detail": {
@@ -92,7 +93,13 @@
       "PathFrom": "{pct}% of the path since {date}",
       "StructureLeft": "{pct}% of the structure remaining",
       "MilestonePassed": "passed",
-      "MilestoneAt": "{date} · in {dur}"
+      "MilestoneAt": "{name} · {date} · in {dur}",
+      "Distance": "Distance",
+      "Scale": "Scale",
+      "ScaleLog": "distance to the Sun, logarithmic (canon milestones marked)",
+      "DistanceLy": "{ly} ly from the Sun",
+      "DistanceAu": "{au} AU from the Sun",
+      "NextMilestone": "Next milestone"
     },
     "Milestone": {
       "launch": "Launch",
@@ -105,7 +112,8 @@
       "jupiter": "Jupiter's orbit",
       "earth": "Earth's orbit",
       "mercury": "Mercury's orbit",
-      "photosphere": "Photosphere · impact"
+      "photosphere": "Photosphere · impact",
+      "ejection": "Ejection threshold"
     },
     "Field": {
       "origin": "Approach reference (launch)",
@@ -114,7 +122,8 @@
       "impact": "Impact instant",
       "ejection": "Ejection instant",
       "ejectionDuration": "Duration until ejection",
-      "state": "State"
+      "state": "State",
+      "canonAnchor": "Launch in your calendar (canon anchor)"
     },
     "Error": {
       "UnknownState": "Unknown state.",
@@ -179,7 +188,7 @@
       "Schedule": "Private schedule",
       "ScheduleNote": "Dates in the campaign calendar ({provider}). Empty fields are allowed; each state only requires what it uses. Saving does not revise what the party has already received.",
       "OriginDisclosable": "The approach reference may be disclosed to the party (Forecast / Exact date)",
-      "ShowMilestones": "Show the next canon milestone to the party (Exact date only)",
+      "ShowMilestones": "Show canon milestones to the party on Exact date (log distance bar + next milestone)",
       "Ejection": "Ejection",
       "EjectionInstant": "Instant",
       "EjectionDuration": "Duration after impact",
@@ -219,17 +228,13 @@
       "HideScene": "Hide in this scene ({name})",
       "VisibilityNote": "Visibility is not a knowledge state: hiding does not change what was published.",
       "Canon": "Canon timeline",
-      "CanonFacts": "Fired on {launch} UTC from {ly} light-years at {beta} c (γ ≈ {gamma}). Travel time in the Sun's frame: {years} years; the stranglet itself experiences about {tau} years.",
+      "CanonFacts": "Canon: launched {launch} UTC from {ly} light-years; impact {impact} UTC ({days} days); ejection {ejection} UTC. Speed {beta} c (γ ≈ {gamma}); the stranglet itself experiences about {tau} years.",
       "CanonCalendarOk": "Your calendar was verified as Gregorian: canon dates convert exactly.",
-      "CanonCalendarNo": "Your calendar is not a verified Gregorian calendar ({reason}). Set the approach reference to the world date that stands for the launch; every milestone is then computed from it in elapsed seconds.",
-      "CanonLoad": "Load canon timeline into the private schedule",
-      "CanonLoaded": "Canon timeline loaded (reference = launch, impact = photosphere). Nothing was published.",
-      "CanonNeedsAnchor": "Set the approach reference (launch) first: your calendar is not a verified Gregorian calendar.",
-      "CanonTable": "Milestones (from the impact instant in the private schedule)",
+      "CanonCalendarNo": "Calendar is not a verified Gregorian calendar ({reason}). Set the world date that stands for the launch (below) to use the canon timeline.",
+      "CanonTable": "Canon events, relative to the effective impact instant",
       "CanonNoImpact": "Set the impact instant to see the milestones.",
       "MilestoneCol": "Milestone",
       "WorldDateCol": "World date",
-      "BeforeImpactCol": "Before impact",
       "DscSummary": "Darkstar Collective (DSC) integrity (optional)",
       "DscEnable": "Show the DSC detail (off by default)",
       "DscNote": "States and notes below are private. There is no automatic average and nothing is derived from the calendar.",
@@ -245,7 +250,12 @@
       "Audit": "Secrecy audit",
       "AuditNote": "The private schedule carries a random marker. In a real player account, open the browser console (F12) and run:",
       "AuditSaveFirst": "save the schedule first",
-      "AuditExpected": "Expected result: found: false. If it is true, set “Where to store the private schedule” to “This browser only”."
+      "AuditExpected": "Expected result: found: false. If it is true, set “Where to store the private schedule” to “This browser only”.",
+      "UseCanon": "Use the canon timeline (launch, forecast window, impact, ejection)",
+      "CanonOn": "Canon timeline on. Dates come from the canon; nothing was published.",
+      "CanonOff": "Canon timeline off. The manual dates below are used; nothing was published.",
+      "CanonAnchored": "Calendar is not a verified Gregorian calendar ({reason}). Canon events are placed from the launch date you set below, in elapsed seconds.",
+      "RelImpactCol": "Relative to impact"
     },
     "Dsc": {
       "Title": "Darkstar Collective integrity · published signals",
@@ -261,7 +271,10 @@
       "broken": "Broken"
     },
     "Settings": {
-      "HudVisible": { "Name": "HUD visible in this world", "Hint": "Shows or hides the strip for the party in this world. Each scene can also hide it from the GM console. Does not change the knowledge state." },
+      "HudVisible": {
+        "Name": "HUD visible in this world",
+        "Hint": "Shows or hides the strip for the party in this world. Each scene can also hide it from the GM console. Does not change the knowledge state."
+      },
       "Provider": {
         "Name": "Calendar provider",
         "Hint": "Automatic uses Simple Calendar Reborn (or the original) only when its synchronisation with the world clock is measured; otherwise the native clock.",
@@ -275,13 +288,28 @@
         "user": "GM account (user scope)",
         "browser": "This browser only"
       },
-      "Offset": { "Name": "Strip vertical offset (px)", "Hint": "Moves the strip away from the scene navigation." },
-      "Animations": { "Name": "Animated effects", "Hint": "Sun surface, corona and stranglet animation. Always off when the system asks for reduced motion." },
-      "Menu": { "Name": "GM console", "Label": "Open Solar Line console", "Hint": "Audience selectors, private schedule, publication, canon timeline and DSC." }
+      "Offset": {
+        "Name": "Strip vertical offset (px)",
+        "Hint": "Moves the strip away from the scene navigation."
+      },
+      "Animations": {
+        "Name": "Animated effects",
+        "Hint": "Sun surface, corona and stranglet animation. Always off when the system asks for reduced motion."
+      },
+      "Menu": {
+        "Name": "GM console",
+        "Label": "Open Solar Line console",
+        "Hint": "Audience selectors, private schedule, publication, canon timeline and DSC."
+      }
     },
     "Keys": {
-      "OpenConsole": { "Name": "Open Solar Line console", "Hint": "GM only." },
-      "Toggle": { "Name": "Collapse/expand the Solar Line" }
+      "OpenConsole": {
+        "Name": "Open Solar Line console",
+        "Hint": "GM only."
+      },
+      "Toggle": {
+        "Name": "Collapse/expand the Solar Line"
+      }
     }
   }
 }

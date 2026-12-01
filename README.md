@@ -61,42 +61,45 @@ In *Forecast*, the detail panel (click or Enter on the strip) distinguishes "For
 
 Off by default. In the console you set a qualitative state and a short note for **coordination**, **operational capacity** and **legitimacy**. These are private, with no automatic average and nothing derived from the calendar. Players only see the signals you publish, in a collapsed detail behind the strip's **DSC** button. "Withdraw" stops showing a signal; it does not erase what was already seen.
 
-## 3. Canon timeline
+## 3. Canon timeline (built in)
 
-The canon says the shot was fired on **25 December 2505** from about 24 light-years away, at nearly the speed of light. The module fixes the exact figures:
+The campaign's canon dates are hard-coded in `scripts/core/canon.mjs`. With **Use the canon timeline** on (the default), the private schedule's dates come from it; you do not type them.
 
-| Constant | Value |
+| Source | Fact |
 |---|---|
-| Launch | 2505-12-25 00:00:00 UTC |
-| Distance | 23.87 ly (Julian light-years) |
-| Speed | 0.998 c (γ ≈ 15.82) |
-| Travel time, Sun's frame | 23.918 years |
-| Time experienced by the stranglet | ≈ 1.51 years |
+| Canon | Launch on 25 December 2505, about 24 light-years away, at about the speed of light → about 24 years (24 × 365 + 6 leap days = **8,766 days**). Impact on **25 December 2529**. |
+| Earlier conversation (not in the files) | The Sun is destroyed two to three weeks after impact → 8–15 January 2530. |
+| Table choice (not canon) | Forecast window: all of 2529 and 2530. |
+| Invented to make the maths exact | Launch at 04:12 UTC, impact at 19:33 UTC, distance 23.96 ly, ejection at 2530-01-11 18:00 UTC. The speed follows from these: 0.99826 c (γ ≈ 16.96). The stranglet itself experiences about 1.4 years. |
 
-Times are in the Sun's rest frame. The path is radial, so each milestone is the moment the stranglet crosses that sphere around the Sun.
+Computed events (Sun's frame, radial path, UTC):
 
-| Milestone | Radius | UTC (Gregorian) | Before impact |
+| Event | Radius | When | Relative to impact |
 |---|---|---|---|
-| Launch | 23.87 ly | 2505-12-25 00:00:00 | 23.918 years |
-| Outer Oort cloud | 100,000 AU | 2528-04-25 06:43:32 | 578.7 days |
-| **Launch light reaches the Sun** (earliest possible detection) | — | 2529-11-07 12:25:12 | 17.47 days |
-| Inner Oort cloud | 2,000 AU | 2529-11-13 09:58:02 | 11.57 days |
-| **Heliopause · enters the Solar System** | 120 AU | 2529-11-24 07:04:51 | 16 h 40 min |
-| Kuiper belt edge | 50 AU | 2529-11-24 16:48:11 | 6 h 57 min |
-| Neptune's orbit | 30.07 AU | 2529-11-24 19:34:16 | 4 h 11 min |
-| Jupiter's orbit | 5.2044 AU | 2529-11-24 23:01:29 | 43 min |
-| Earth's orbit | 1 AU | 2529-11-24 23:36:31 | 8 min 18 s |
-| Mercury's orbit | 0.387 AU | 2529-11-24 23:41:38 | 3 min 11 s |
-| **Photosphere · impact** | 1 R☉ | **2529-11-24 23:44:49** | — |
+| Launch | 23.96 ly | 2505-12-25 04:12:00 | −8,766 d 15 h 21 min |
+| Crosses the outer Oort cloud | 100,000 AU | 2528-05-26 06:09:11 | −578.6 d |
+| **Launch light reaches the Sun** (earliest possible detection) | — | 2529-12-10 13:33:36 | −15.2 d |
+| Crosses the inner Oort cloud | 2,000 AU | 2529-12-14 05:50:34 | −11.6 d |
+| **Heliopause · enters the Solar System** | 120 AU | 2529-12-25 02:53:17 | −16 h 40 min |
+| Kuiper belt edge | 50 AU | 2529-12-25 12:36:29 | −6 h 57 min |
+| Neptune's orbit | 30.07 AU | 2529-12-25 15:22:31 | −4 h 10 min |
+| Jupiter's orbit | 5.2044 AU | 2529-12-25 18:49:41 | −43 min |
+| Earth's orbit | 1 AU | 2529-12-25 19:24:42 | −8 min 18 s |
+| Mercury's orbit | 0.387 AU | 2529-12-25 19:29:49 | −3 min 11 s |
+| **Photosphere · impact** | 1 R☉ | **2529-12-25 19:33:00** | 0 |
+| **Ejection threshold** | — | **2530-01-11 18:00:00** | +16 d 22 h 27 min |
 
-Because the stranglet moves at 0.998 c, it arrives only about 17.5 days after the light of its own launch. That is the longest warning the inner system could ever have had.
+The stranglet arrives only about 15 days after the light of its own launch. That is the longest warning the inner system could ever have had.
 
-In the console's **Canon timeline** section, **Load canon timeline into the private schedule** sets *approach reference = launch* and *impact = photosphere*. It does not touch the window or the ejection, and it publishes nothing.
+**On the bars:**
 
-- **If your calendar is Gregorian:** the module first **proves** it, by round trips of month lengths, leap days and the full launch → impact span. If the proof passes, the canon dates convert exactly.
-- **If it is not** (for example a setting calendar): the module refuses to guess. Set the *approach reference* to the world date that stands for the launch, then click the button. Every milestone is computed from it in elapsed seconds.
+- ***Exact date* with milestones shown** (default with the canon): the approach bar switches to a **logarithmic distance-to-Sun scale**. Oort, Inner Oort, Heliopause, Kuiper, Neptune, Jupiter, Earth and Mercury are marked as ticks; passed ones fade and the next one is highlighted. The readout adds "Next: Heliopause · enters the Solar System in 3 h 20 min", and the detail panel gives the current distance. On a time-linear bar, every milestone from the inner Oort cloud inward would sit on the Sun's edge, so this bar uses distance instead. The "% of the path" in the detail stays time-linear.
+- ***Forecast***: the window band covers 2529–2530. The forecast reveals no exact date, so no milestones are drawn on it.
+- ***Impact occurred***: the structure bar runs from the canon impact to the canon ejection.
 
-The milestone table in the console always derives from the impact instant in your private schedule. The party sees milestones only if you tick *Show the next canon milestone to the party* and publish *Exact date*.
+**Calendar:** the module first **proves** your calendar is Gregorian, by round trips of month lengths, leap days and the full launch-to-ejection span. Then every canon date converts exactly. If it is not Gregorian (a setting calendar, say), the console asks for the world date that stands for the launch, and every event is placed from it in elapsed seconds.
+
+Turning **Use the canon timeline** off unlocks the manual date fields. Your manual values are kept separately, so switching back and forth loses nothing. Canon dates are never published automatically: you still choose what the party sees and click **Apply to party**.
 
 ## 4. Calendar configuration
 
@@ -136,9 +139,9 @@ Use a **test world**, one browser for the GM and **another browser or profile** 
 - **E. Post-impact.** Impact on day 130, ejection on day 150. Publish *Impact occurred* on day 130: 100%. Day 140: 50%. Day 150: "Ejection threshold reached", with no scene, chat or movement. With the party on *Exact date* and only the GM on *Impact occurred*, the player's `public` setting must not contain `ejection`.
 - **F. Secrecy audit (mandatory).** Save the schedule and copy the command from *Secrecy audit*. On the **player** browser (F12), run `game.modules.get("darkstar-solar-line").api.audit("DSL-…")`. The result must be `found: false`. Repeat after reloading the player and after editing the schedule while the player is connected.
 - **G. Canon.**
-  - On a Gregorian world calendar, *Load canon timeline* must put the impact at 2529-11-24 23:44.
-  - On a non-Gregorian calendar it must ask for the reference first.
-  - Set the world 20 h before impact, tick the milestone option and publish *Exact date*: the player must read "Next: Heliopause · enters the Solar System in 3 h 20 min".
+  - On a Gregorian world calendar the console must say "verified as Gregorian" and show the impact at 25 December 2529, 19:33.
+  - On a non-Gregorian calendar it must ask for the launch date.
+  - Set the world 20 h before impact and publish *Exact date*: the player must read "Next: Heliopause · enters the Solar System in 3 h 20 min" on the log distance bar.
 - **H. Edge cases.** Check:
   - window closed;
   - *Exact date* past its deadline;
