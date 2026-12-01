@@ -1,9 +1,12 @@
 name: Release
+# Runs once per published release (creating a release in the GitHub UI also pushes its tag, which
+# used to start a second, racing run that could leave the release without its zip).
 on:
-  push:
-    tags: ["v*"]
   release:
     types: [published]
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
