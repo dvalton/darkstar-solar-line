@@ -518,7 +518,9 @@
 }
 
 /* ------------------------------------------------------------------ collapsed */
-.dsl-collapsed {
+.dsl-strip.dsl-collapsed {
+  /* inline-size containment would collapse an auto-width pill to 0 px */
+  container-type: normal;
   width: auto;
   max-width: 100%;
   border-radius: 999px;

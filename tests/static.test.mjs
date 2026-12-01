@@ -87,3 +87,8 @@ test("styles are isolated, local-only, and every animation can be turned off", (
     for (const [, prop] of body.matchAll(/([a-z-]+)\s*:/g)) assert.ok(["transform", "opacity", "border-radius"].includes(prop), `animated property ${prop}`);
   }
 });
+
+test("the collapsed pill is not under inline-size containment (it would render 0 px wide)", () => {
+  const css = readFileSync(join(ROOT, "styles/solar-line.css"), "utf8");
+  assert.match(css, /\.dsl-strip\.dsl-collapsed \{[^}]*container-type: normal/);
+});

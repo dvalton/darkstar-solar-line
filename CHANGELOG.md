@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.2
+
+- Fix: after collapsing, the minimised pill rendered 0 px wide and could not be clicked to expand again.
+
 ## 2.0.1
 
 - Fix: the strip could be pushed off the bottom of the screen. Since v13 the core scene navigation is a tall vertical list; the strip now only steps below a navigation bar that actually crosses its columns, and is always clamped on screen.
