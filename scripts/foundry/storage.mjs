@@ -8,7 +8,7 @@
  *  privateStorage    world  — "user" (GM user-scope setting) | "browser" (GM localStorage)
  *  privateUser       user   — private schedule (user scope, tied to the GM account)
  *  privateBrowser    client — alternative: never leaves the GM's browser
- *  gmMode, collapsed, offset, animations  client — local preferences
+ *  gmMode, collapsed, offset, motion  client — local preferences
  *
  * NOTE: world settings reach every client even with config:false, so nothing private goes there.
  * Isolation of the "user" scope must be confirmed at the table with the audit (see README);
@@ -56,7 +56,16 @@ export function registerSettings({ onPublic, onLocal, onProvider, MenuApp }) {
     default: 8,
     onChange: onLocal
   });
-  s.register(MOD, "animations", { name: "DSL.Settings.Animations.Name", hint: "DSL.Settings.Animations.Hint", scope: "client", config: true, type: Boolean, default: true, onChange: onLocal });
+  s.register(MOD, "motion", {
+    name: "DSL.Settings.Motion.Name",
+    hint: "DSL.Settings.Motion.Hint",
+    scope: "client",
+    config: true,
+    type: String,
+    choices: { auto: "DSL.Settings.Motion.auto", on: "DSL.Settings.Motion.on", off: "DSL.Settings.Motion.off" },
+    default: "auto",
+    onChange: onLocal
+  });
   if (MenuApp) {
     s.registerMenu(MOD, "console", {
       name: "DSL.Settings.Menu.Name",

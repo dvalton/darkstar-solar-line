@@ -10,8 +10,8 @@ import { renderStrip, esc } from "../core/render.mjs";
 import { CANON, canonPhysics, canonEvents, formatGregorian } from "../core/canon.mjs";
 import { t } from "../core/i18n.mjs";
 import { MOD } from "./storage.mjs";
+import { patchHTML } from "./patch.mjs";
 
-const DATE_FIELDS = ["origin", "windowStart", "windowEnd", "impact", "ejection"];
 
 export function createConsoleClass({ ctrl, time, onChange }) {
   const { ApplicationV2 } = foundry.applications.api;
@@ -22,7 +22,7 @@ export function createConsoleClass({ ctrl, time, onChange }) {
       classes: ["dsl-console"],
       tag: "section",
       window: { title: "DSL.Console.Title", icon: "fa-solid fa-sun", resizable: true },
-      position: { width: 780, height: 740 }
+      position: { width: 780, height: "auto" }
     };
 
     constructor(...args) {
@@ -73,31 +73,12 @@ export function createConsoleClass({ ctrl, time, onChange }) {
   </fieldset>
   <form class="dsl-form" autocomplete="off">
     <h3>${L("Schedule")}</h3>
-    <p class="dsl-note">${L("ScheduleNote", { provider: time.provider.name })}</p>
-    ${this._canonSwitchHTML()}
-    <fieldset class="dsl-dates" ${this._canonOn() ? "disabled" : ""}>
-    ${this._field("origin", p.origin)}
-    ${this._field("windowStart", p.windowStart)}
-    ${this._field("windowEnd", p.windowEnd)}
-    ${this._field("impact", p.impact)}
-    <fieldset class="dsl-ejection">
-      <legend>${L("Ejection")}</legend>
-      <label class="dsl-check"><input type="radio" name="ejectionMode" value="instant" ${p.ejectionMode !== "duration" ? "checked" : ""} /> ${L("EjectionInstant")}</label>
-      <label class="dsl-check"><input type="radio" name="ejectionMode" value="duration" ${p.ejectionMode === "duration" ? "checked" : ""} /> ${L("EjectionDuration")}</label>
-      ${this._field("ejection", p.ejection)}
-      ${this._durationField(p.ejectionDuration)}
-    </fieldset>
-    </fieldset>
+    ${this._canonSummaryHTML()}
     <label class="dsl-check"><input type="checkbox" name="originDisclosable" ${p.originDisclosable ? "checked" : ""} /> ${L("OriginDisclosable")}</label>
     <label class="dsl-check"><input type="checkbox" name="showMilestones" ${p.showMilestones ? "checked" : ""} /> ${L("ShowMilestones")}</label>
-
     <div class="dsl-form-errors" role="alert"></div>
-    <div class="dsl-row">
-      <button type="button" class="dsl-save"><i class="fa-solid fa-floppy-disk"></i> ${L("Save")}</button>
-      <span class="dsl-dirty" ${this._dirty ? "" : "hidden"}>${L("Unsaved")}</span>
-    </div>
   </form>
-  <details class="dsl-canon" open>
+  <details class="dsl-canon">
     <summary>${L("Canon")}</summary>
     <div class="dsl-canon-body">${this._canonHTML()}</div>
   </details>
@@ -191,38 +172,31 @@ ${d.note ? `<p class="dsl-diag">${esc(d.note)}</p>` : ""}${d.instruction ? `<p c
 ${buttons}${echo}</div>`;
     }
 
-    _durationField(sec) {
-      const L = (k, d) => esc(t(`DSL.Console.${k}`, d));
-      const s = time.scale;
-      const label = esc(fieldLabel("ejectionDuration"));
-      if (s.secDay) {
-        const days = finite(sec) ? Math.floor(sec / s.secDay) : "";
-        const hours = finite(sec) ? Math.round(((sec - days * s.secDay) / s.secHour) * 1000) / 1000 : "";
-        return `<div class="dsl-field"><span class="dsl-lbl">${label}</span>
-<label>${L("Days")} <input type="number" min="0" name="ejectionDuration-days" value="${days}" /></label>
-<label>${L("Hours")} <input type="number" min="0" step="0.001" name="ejectionDuration-hours" value="${hours}" /></label>
-<span class="dsl-echo">${L("DayLength", { s: s.secDay })}</span></div>`;
-      }
-      const hours = finite(sec) ? Math.round((sec / 3600) * 1000) / 1000 : "";
-      return `<div class="dsl-field"><span class="dsl-lbl">${label}</span>
-<label>${L("Hours3600")} <input type="number" min="0" step="0.001" name="ejectionDuration-hours" value="${hours}" /></label></div>`;
-    }
-
-    _canonOn() {
-      return ctrl.storedSchedule()?.useCanon !== false;
-    }
-
-    _canonSwitchHTML() {
+    /** Fixed canon schedule in the world calendar; an anchor field only for non-Gregorian calendars. */
+    _canonSummaryHTML() {
       const L = (k, d) => esc(t(`DSL.Console.${k}`, d));
       const stored = ctrl.storedSchedule() ?? normalizePrivate(null);
       const st = ctrl.canonStatus();
-      const on = stored.useCanon !== false;
-      let status = "";
-      if (on && st?.ok && st.gregorian) status = `<p class="dsl-note">${L("CanonCalendarOk")}</p>`;
-      else if (on && st?.ok) status = `<p class="dsl-note">${L("CanonAnchored", { reason: st.reason })}</p>`;
-      else if (on) status = `<p class="dsl-diag">${L("CanonCalendarNo", { reason: st?.reason ?? "—" })}</p>`;
-      const anchor = on && !st?.gregorian ? this._field("canonAnchor", stored.canonAnchor) : "";
-      return `<label class="dsl-check"><input type="checkbox" name="useCanon" ${on ? "checked" : ""} /> <strong>${L("UseCanon")}</strong></label>${status}${anchor}`;
+      const p = ctrl.privateSchedule() ?? normalizePrivate(null);
+      let status;
+      if (st?.ok && st.gregorian) status = `<p class="dsl-note">${L("CanonCalendarOk")}</p>`;
+      else if (st?.ok) status = `<p class="dsl-note">${L("CanonAnchored", { reason: st.reason })}</p>`;
+      else status = `<p class="dsl-diag">${L("CanonCalendarNo", { reason: st?.reason ?? "—" })}</p>`;
+      const rows = st?.ok
+        ? [
+            ["origin", p.origin],
+            ["windowStart", p.windowStart],
+            ["windowEnd", p.windowEnd],
+            ["impact", p.impact],
+            ["ejection", p.ejection]
+          ]
+            .map(([k, v]) => `<tr><td>${esc(fieldLabel(k))}</td><td>${esc(time.format(v))}</td></tr>`)
+            .join("")
+        : "";
+      const anchor = !st?.gregorian
+        ? `${this._field("canonAnchor", stored.canonAnchor)}<div class="dsl-row"><button type="button" class="dsl-save"><i class="fa-solid fa-floppy-disk"></i> ${L("SaveAnchor")}</button><span class="dsl-dirty" ${this._dirty ? "" : "hidden"}>${L("Unsaved")}</span></div>`
+        : "";
+      return `${status}${rows ? `<table class="dsl-milestones dsl-fixed">${rows}</table>` : ""}${anchor}`;
     }
 
     _canonHTML() {
@@ -270,7 +244,7 @@ ${buttons}${echo}</div>`;
         body = `<ul class="dsl-errors">${r.errors.map((e) => `<li><strong>${esc(e.label)}:</strong> ${esc(e.message)}</li>`).join("")}</ul>`;
       } else {
         const proj = hasDraft ? r.projection : ctrl.published();
-        body = `<div class="dsl-preview-stage">${renderStrip(buildModel(proj, now, time.fmt()), { id: "dsl-preview", open: true, still: game.settings.get(MOD, "animations") === false })}</div>`;
+        body = `<div class="dsl-preview-stage">${renderStrip(buildModel(proj, now, time.fmt()), { id: "dsl-preview", open: true, still: game.settings.get(MOD, "motion") === "off" })}</div>`;
       }
       const dirty = this._dirty ? `<p class="dsl-diag">${esc(t("DSL.Console.PreviewUnsaved"))}</p>` : "";
       return `<p class="dsl-preview-title">${esc(t(hasDraft ? "DSL.Console.PreviewDraft" : "DSL.Console.PreviewPublished"))}</p>${dirty}${body}`;
@@ -333,15 +307,10 @@ ${dims}
         const scene = globalThis.canvas?.scene ?? game.scenes?.viewed;
         if (scene) await scene.setFlag(MOD, "hidden", el.checked);
       } else if (el.name === "dscEnabled") await ctrl.setDscEnabled(el.checked);
-      else if (el.name === "useCanon") {
-        if (this._dirty) {
-          el.checked = !el.checked;
-          this._message = t("DSL.Console.SaveFirst");
-          return this.refreshLive();
-        }
-        await ctrl.savePrivate({ useCanon: el.checked });
-        this._message = t(el.checked ? "DSL.Console.CanonOn" : "DSL.Console.CanonOff");
-        this.render();
+      else if (el.name === "originDisclosable" || el.name === "showMilestones") {
+        await ctrl.savePrivate({ [el.name]: el.checked });
+        this._message = t("DSL.Console.Saved");
+        this.refreshLive();
         onChange();
       } else if (el.closest(".dsl-form")) this._setDirty(true);
     }
@@ -399,39 +368,13 @@ ${dims}
 
     async _save() {
       const f = this.element.querySelector(".dsl-form");
-      const errors = [];
-      const next = {};
-      next.useCanon = f.querySelector("[name=useCanon]")?.checked !== false;
-      if (f.querySelector('[name^="canonAnchor-"]')) {
-        const r = this._readField(f, "canonAnchor");
-        if (!r.ok) errors.push(`${fieldLabel("canonAnchor")}: ${r.error}`);
-        else next.canonAnchor = r.t;
-      }
-      // In canon mode the date fields are read-only canon values: keep the stored manual ones.
-      for (const c of next.useCanon ? [] : DATE_FIELDS) {
-        const r = this._readField(f, c);
-        if (!r.ok) errors.push(`${fieldLabel(c)}: ${r.error}`);
-        else next[c] = r.t;
-      }
-      next.originDisclosable = f.querySelector("[name=originDisclosable]").checked;
-      next.showMilestones = f.querySelector("[name=showMilestones]").checked;
-      next.ejectionMode = f.querySelector("[name=ejectionMode]:checked")?.value === "duration" ? "duration" : "instant";
-      const s = time.scale;
-      const dRaw = f.querySelector("[name=ejectionDuration-days]")?.value?.trim() ?? "";
-      const hRaw = f.querySelector("[name=ejectionDuration-hours]")?.value?.trim() ?? "";
-      if (next.useCanon) delete next.ejectionMode;
-      else if (dRaw === "" && hRaw === "") next.ejectionDuration = null;
-      else {
-        const sec = Number(dRaw || 0) * (s.secDay ?? 0) + Number(hRaw || 0) * (s.secDay ? s.secHour : 3600);
-        if (!finite(sec) || sec <= 0) errors.push(`${fieldLabel("ejectionDuration")}: ${t("DSL.Error.Positive")}`);
-        else next.ejectionDuration = Math.round(sec);
-      }
       const box = f.querySelector(".dsl-form-errors");
-      if (errors.length) {
-        box.innerHTML = `<ul class="dsl-errors">${errors.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+      const r = this._readField(f, "canonAnchor");
+      if (!r.ok) {
+        box.innerHTML = `<ul class="dsl-errors"><li>${esc(`${fieldLabel("canonAnchor")}: ${r.error}`)}</li></ul>`;
         return;
       }
-      await ctrl.savePrivate(next);
+      await ctrl.savePrivate({ canonAnchor: r.t });
       this._dirty = false;
       this._message = t("DSL.Console.Saved");
       this.render();
@@ -472,7 +415,8 @@ ${dims}
       };
       set(".dsl-c-status", this._statusHTML());
       set(".dsl-published", this._publishedHTML());
-      set(".dsl-preview", this._previewHTML());
+      const prev = el.querySelector(".dsl-preview");
+      if (prev) patchHTML(prev, this._previewHTML()); // keeps the preview's animations running
       set(".dsl-msg", this._message ? esc(this._message) : "");
       set(".dsl-signals-box", this._signalsHTML());
       set(".dsl-canon-body", this._canonHTML());

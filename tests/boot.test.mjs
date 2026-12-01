@@ -63,7 +63,7 @@ for (const build of ["14.370", "14.371"]) {
   test(`boots cleanly on Foundry ${build}`, async () => {
     const { errors, registered, mod } = await boot(build);
     assert.deepEqual(errors, []);
-    for (const k of ["public", "dscPublic", "privateUser", "privateBrowser", "gmMode", "calendarProvider", "animations"]) assert.ok(registered.has(k), k);
+    for (const k of ["public", "dscPublic", "privateUser", "privateBrowser", "gmMode", "calendarProvider", "motion"]) assert.ok(registered.has(k), k);
     assert.equal(registered.get("public").scope, "world");
     assert.equal(registered.get("privateUser").scope, "user");
     assert.equal(registered.get("privateBrowser").scope, "client");

@@ -20,7 +20,7 @@ describe("hard-coded canon timeline", () => {
     assert.ok(ej >= "2530-01-08" && ej <= "2530-01-15 23:59:59", "two to three weeks after impact");
     assert.ok(ph.ejectionAfter >= 14 * DAY && ph.ejectionAfter <= 21 * DAY);
     assert.equal(formatGregorian(CANON.windowStart), "2529-01-01 00:00:00");
-    assert.equal(formatGregorian(CANON.windowEnd), "2531-01-01 00:00:00", "window covers all of 2529 and 2530");
+    assert.equal(formatGregorian(CANON.windowEnd), "2530-12-31 23:59:59", "window: 1 Jan 2529 to 31 Dec 2530");
   });
   test("computed crossings (23.96 ly, ≈0.99826 c)", () => {
     const ph = canonPhysics();
@@ -77,7 +77,7 @@ describe("canon → world time", () => {
     assert.equal(comp(c.impact), "2529-12-25 19:33:00");
     assert.equal(comp(c.ejection), "2530-01-11 18:00:00");
     assert.equal(comp(c.windowStart), "2529-01-01 00:00:00");
-    assert.equal(comp(c.windowEnd), "2531-01-01 00:00:00");
+    assert.equal(comp(c.windowEnd), "2530-12-31 23:59:59");
   });
   test("Simple Calendar Reborn on a Gregorian calendar: verified too", () => {
     const cal = createGregorianCalendar();
@@ -126,12 +126,10 @@ describe("canon mode in the controller and the HUD", () => {
     }
   });
 
-  test("turning canon off falls back to the stored manual dates", async () => {
+  test("canon always overrides stored dates (they are hard-coded)", async () => {
     const { gm, c } = setup(0);
     await gm.ctrl.savePrivate({ impact: 12345 * DAY });
-    assert.equal(gm.ctrl.privateSchedule().impact, c.impact, "canon wins while on");
-    await gm.ctrl.savePrivate({ useCanon: false });
-    assert.equal(gm.ctrl.privateSchedule().impact, 12345 * DAY);
+    assert.equal(gm.ctrl.privateSchedule().impact, c.impact);
   });
 
   test("Forecast in 2529 (canon window = all of 2529 and 2530)", async () => {

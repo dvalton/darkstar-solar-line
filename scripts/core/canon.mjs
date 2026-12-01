@@ -8,7 +8,7 @@
  *   - impact: 25 December 2529
  * Estimated (earlier conversation, not in the files): the Sun is destroyed two to three weeks after
  * impact → 8–15 January 2530.
- * Not canon (table choice): the forecast window spans all of 2529 and 2530.
+ * Not canon (table choice): the forecast window runs from 1 January 2529 to 31 December 2530.
  *
  * Invented details, fixed here so every number is reproducible:
  *   - launch 2505-12-25 04:12:00 UTC, impact 2529-12-25 19:33:00 UTC (8,766 days 15 h 21 min)
@@ -34,7 +34,7 @@ export const CANON = Object.freeze({
   impact: at(2529, 12, 25, 19, 33),
   ejection: at(2530, 1, 11, 18, 0),
   windowStart: at(2529, 1, 1),
-  windowEnd: at(2531, 1, 1),
+  windowEnd: at(2530, 12, 31, 23, 59, 59),
   distanceLy: 23.96
 });
 

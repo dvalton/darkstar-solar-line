@@ -245,7 +245,7 @@
   inset: -46px;
   border-radius: 50%;
   background: radial-gradient(closest-side, rgba(255, 205, 135, 0.7) 0 57%, rgba(255, 150, 60, 0.32) 65%, rgba(255, 110, 40, 0.12) 79%, transparent 100%);
-  animation: dsl-breathe 8s ease-in-out infinite alternate;
+  animation: dsl-breathe 4.5s ease-in-out infinite alternate;
   will-change: transform, opacity;
 }
 .dsl-disc {
@@ -260,15 +260,14 @@
   position: absolute;
   inset: -30%;
   background: url("../assets/sun-surface.webp") 0 0 / 170px 170px repeat;
-  animation: dsl-spin 360s linear infinite;
+  animation: dsl-spin 110s linear infinite;
   will-change: transform;
 }
 .dsl-surface--b {
   background-size: 120px 120px;
   mix-blend-mode: overlay;
   opacity: 0.6;
-  animation-duration: 220s;
-  animation-direction: reverse;
+  animation: dsl-spin 70s linear infinite reverse, dsl-boil 3.3s ease-in-out infinite alternate;
 }
 .dsl-limb {
   position: absolute;
@@ -283,10 +282,10 @@
   box-shadow: 0 0 18px 5px rgba(255, 120, 60, 0.75), 0 0 50px 14px rgba(255, 70, 30, 0.35);
 }
 .dsl-sun--wounded .dsl-surface {
-  animation-duration: 80s;
+  animation-duration: 45s;
 }
 .dsl-sun--wounded .dsl-surface--b {
-  animation-duration: 55s;
+  animation: dsl-spin 30s linear infinite reverse, dsl-boil 1.7s ease-in-out infinite alternate;
 }
 .dsl-sun--wounded .dsl-corona {
   background: radial-gradient(closest-side, rgba(255, 160, 100, 0.65) 0 52%, rgba(255, 90, 40, 0.3) 62%, rgba(200, 40, 20, 0.1) 78%, transparent 100%);
@@ -589,9 +588,9 @@
   animation: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  .dsl-root *,
-  .dsl-root *::before,
-  .dsl-root *::after,
+  .dsl-root:not(.dsl-force-motion) *,
+  .dsl-root:not(.dsl-force-motion) *::before,
+  .dsl-root:not(.dsl-force-motion) *::after,
   .dsl-console *,
   .dsl-console *::before,
   .dsl-console *::after {
@@ -622,12 +621,20 @@
 }
 @keyframes dsl-breathe {
   from {
-    transform: scale(1);
-    opacity: 0.85;
+    transform: scale(0.97);
+    opacity: 0.75;
   }
   to {
-    transform: scale(1.06);
+    transform: scale(1.09);
     opacity: 1;
+  }
+}
+@keyframes dsl-boil {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 0.85;
   }
 }
 @keyframes dsl-unstable {
@@ -902,4 +909,17 @@
   .dsl-mtick-label {
     display: none;
   }
+}
+
+/* console: never taller than the screen */
+.dsl-console {
+  max-height: calc(100vh - 40px);
+}
+.dsl-console .window-content {
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+}
+.dsl-fixed td:first-child {
+  opacity: 0.8;
+  padding-right: 10px;
 }

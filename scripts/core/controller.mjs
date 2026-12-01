@@ -34,7 +34,7 @@ export function createController({ store, isGM, makeId = () => Math.random().toS
   /** Effective schedule (canon applied). This is what views, previews and publication use. */
   const readPrivate = () => {
     const p = readStored();
-    return p ? applyCanon(p, p.useCanon ? canon(p) : null) : null;
+    return p ? applyCanon(p, canon(p)) : null;
   };
 
   return {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0
+
+- Fix: the Sun never visibly animated while the calendar clock was running. Every world-time tick rebuilt the strip and restarted all animations; the strip is now patched in place, so animations keep running.
+- Livelier motion: faster surface rotation, a "boiling" granulation layer, stronger corona pulse.
+- "Animated effects" is now Automatic (follow system reduce-motion) / Always / Off.
+- Console: the hard-coded canon dates replace the date fields (shown read-only in the world calendar); forecast window fixed to 1 Jan 2529 – 31 Dec 2530; canon details collapsed; the window is capped to the screen height and scrolls.
+
 ## 2.1.0
 
 - Canon timeline is now built in and on by default: launch 2505-12-25 04:12 UTC, impact 2529-12-25 19:33 UTC (8,766 days), ejection 2530-01-11 18:00 UTC, forecast window covering 2529–2530; distance 23.96 ly (≈0.99826 c).

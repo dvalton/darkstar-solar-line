@@ -26,7 +26,7 @@ function installGlobals({ gm }) {
     ["darkstar-solar-line.collapsed", false],
     ["darkstar-solar-line.offset", 8],
     ["darkstar-solar-line.hudVisible", true],
-    ["darkstar-solar-line.animations", true]
+    ["darkstar-solar-line.motion", "auto"]
   ]);
   const scene = { name: "Bridge", flags: {}, getFlag: (m, k) => scene.flags[k], setFlag: async (m, k, v) => void (scene.flags[k] = v) };
   globalThis.canvas = { scene };
@@ -109,7 +109,7 @@ describe("HUD in a simulated DOM", () => {
     assert.equal(root.innerHTML, "");
   });
 
-  test("player: hidden scene hides the strip; collapse/expand; animations setting adds dsl-still", async () => {
+  test("player: hidden scene hides the strip; collapse/expand; motion off adds dsl-still", async () => {
     const { srv, time, scene } = prepare({ gm: false });
     const gm = srv.session("gm", { gm: true });
     gm.ctrl.setDraft("none");
@@ -126,7 +126,7 @@ describe("HUD in a simulated DOM", () => {
     root.querySelector(".dsl-expand").click();
     await tick();
     assert.ok(!root.querySelector(".dsl-collapsed"));
-    await game.settings.set("darkstar-solar-line", "animations", false);
+    await game.settings.set("darkstar-solar-line", "motion", "off");
     assert.ok(root.querySelector(".dsl-strip.dsl-still"));
     scene.flags.hidden = true;
     hud.render();
@@ -137,33 +137,20 @@ describe("HUD in a simulated DOM", () => {
 });
 
 describe("GM console in a simulated DOM", () => {
-  test("full flow: save schedule, private mode, draft, preview, cancel, blocked apply, apply", async () => {
-    const { srv, time } = prepare({ gm: true });
-    const gm = srv.session("gm", { gm: true });
+  test("full flow: private mode, draft, preview, cancel, blocked apply, apply (canon schedule)", async () => {
+    const { srv, time } = prepare({ gm: true, cal: createGregorianCalendar(), worldTime: 0 });
+    const canon = (stored) => canonInstants({ provider: time.provider, launchAnchor: stored?.canonAnchor ?? null });
+    const gm = srv.session("gm", { gm: true, canon });
     const pl = srv.session("p", { gm: false });
-    await gm.ctrl.savePrivate({ useCanon: false }); // this flow exercises manual dates
+    globalThis.game.time.worldTime = canon(null).windowStart - 30 * DAY; // late 2528
     let changes = 0;
-    const Console = createConsoleClass({ ctrl: gm.ctrl, time, onChange: () => changes++ });
-    const app = new Console();
+    const app = new (createConsoleClass({ ctrl: gm.ctrl, time, onChange: () => changes++ }))();
     await app.render();
     const el = () => app.element;
     assert.ok(el().querySelector(".dsl-panel-private .dsl-gm-mode"));
     assert.ok(el().querySelector(".dsl-panel-public .dsl-party-mode"));
-    assert.ok(el().querySelector(".dsl-panel-public .dsl-apply"));
     assert.ok(!el().querySelector(".dsl-panel-private .dsl-apply"), "publishing command is separate from the private selector");
-    assert.equal(el().querySelectorAll(".dsl-gm-mode input[type=radio]").length, 4);
-    assert.equal(el().querySelectorAll(".dsl-party-mode input[type=radio]").length, 4);
-
-    const f = el().querySelector(".dsl-form");
-    const set = (n, v) => (f.querySelector(`[name="${n}"]`).value = String(v));
-    set("windowStart-day", 7); set("windowStart-month", 5); set("windowStart-year", 0);
-    set("windowEnd-day", 13); set("windowEnd-month", 5); set("windowEnd-year", 0);
-    el().querySelector(".dsl-save").click();
-    await tick();
-    assert.equal(gm.ctrl.privateSchedule().windowStart, 126 * DAY);
-    assert.equal(gm.ctrl.privateSchedule().windowEnd, 132 * DAY);
-    assert.equal(srv.world.public, null, "saving does not publish");
-
+    assert.equal(el().querySelectorAll('.dsl-form input[type="number"]').length, 0, "no date fields on a Gregorian calendar");
     const pick = (sel) => {
       const r = el().querySelector(sel);
       r.checked = true;
@@ -173,61 +160,45 @@ describe("GM console in a simulated DOM", () => {
     await tick();
     assert.equal(gm.ctrl.gmMode(), "impact");
     assert.equal(srv.worldWrites.length, 0);
-
     pick('.dsl-party-mode input[value="forecast"]');
-    assert.match(el().querySelector(".dsl-preview").textContent, /Draft preview[\s\S]*between 18 and 24 days/);
+    assert.match(el().querySelector(".dsl-preview").textContent, /Draft preview[\s\S]*between 30 and 760 days/);
     assert.equal(srv.world.public, null);
     el().querySelector(".dsl-cancel").click();
     await tick();
     assert.equal(gm.ctrl.draft(), null);
-
-    pick('.dsl-party-mode input[value="exact"]');
-    assert.match(el().querySelector(".dsl-preview").textContent, /Impact instant/);
+    pick('.dsl-party-mode input[value="impact"]');
     el().querySelector(".dsl-apply").click();
     await tick();
-    assert.match(el().querySelector(".dsl-msg").textContent, /Publication blocked/);
+    assert.match(el().querySelector(".dsl-msg").textContent, /Publication blocked/, "impact not reached yet");
     assert.equal(srv.world.public, null);
-
     pick('.dsl-party-mode input[value="forecast"]');
     el().querySelector(".dsl-apply").click();
     await tick();
     assert.equal(pl.ctrl.published().state, "forecast");
     assert.match(el().querySelector(".dsl-published").textContent, /Forecast · revision 1/);
-    assert.equal(gm.ctrl.gmMode(), "impact", "publishing does not change the GM mode");
-
-    const f2 = el().querySelector(".dsl-form");
-    f2.querySelector('[name="impact-day"]').value = "31";
-    f2.querySelector('[name="impact-month"]').value = "5";
-    f2.querySelector('[name="impact-year"]').value = "0";
-    el().querySelector(".dsl-save").click();
+    // disclosure checkboxes save immediately
+    const chk = el().querySelector("[name=originDisclosable]");
+    chk.checked = true;
+    chk.dispatchEvent(new window.Event("change", { bubbles: true }));
     await tick();
-    assert.match(el().querySelector(".dsl-form-errors").textContent, /Impact instant: That day does not exist/);
-    assert.equal(gm.ctrl.privateSchedule().impact, null);
+    assert.equal(gm.ctrl.storedSchedule().originDisclosable, true);
     assert.ok(changes >= 1);
   });
 
-  test("canon on a Gregorian calendar: dates locked to the canon, milestone table includes the ejection", async () => {
+  test("canon on a Gregorian calendar: fixed dates listed, milestone table includes the ejection", async () => {
     const { srv, time } = prepare({ gm: true, cal: createGregorianCalendar(), worldTime: 0 });
     const canon = (stored) => canonInstants({ provider: time.provider, launchAnchor: stored?.canonAnchor ?? null });
     const gm = srv.session("gm", { gm: true, canon });
     const app = new (createConsoleClass({ ctrl: gm.ctrl, time, onChange: () => {} }))();
     await app.render();
-    const el = app.element;
-    assert.equal(el.querySelector("[name=useCanon]").checked, true);
-    assert.match(el.querySelector(".dsl-form").textContent, /verified as Gregorian/);
-    assert.ok(el.querySelector(".dsl-dates").disabled, "date fields are read-only canon values");
-    assert.equal(el.querySelector('[name="impact-year"]').value, "2529");
-    assert.equal(el.querySelector('[name="impact-day"]').value, "25");
-    const table = el.querySelector(".dsl-canon").textContent;
-    for (const s of ["Heliopause · enters the Solar System", "Launch light reaches the Sun", "Ejection threshold", "11 January 2530"]) assert.ok(table.includes(s), s);
-    assert.equal(srv.world.public, null, "nothing published");
-    // switching canon off unlocks manual dates
-    const sw = el.querySelector("[name=useCanon]");
-    sw.checked = false;
-    sw.dispatchEvent(new window.Event("change", { bubbles: true }));
-    await tick();
-    assert.equal(gm.ctrl.storedSchedule().useCanon, false);
-    assert.equal(app.element.querySelector(".dsl-dates").disabled, false);
+    const form = app.element.querySelector(".dsl-form").textContent;
+    assert.match(form, /verified as Gregorian/);
+    for (const s of ["25 December 2505, 04:12", "1 January 2529, 00:00", "31 December 2530, 23:59", "25 December 2529, 19:33", "11 January 2530, 18:00"]) assert.ok(form.includes(s), s);
+    assert.ok(!app.element.querySelector("[name=useCanon]"), "no manual/canon switch any more");
+    const table = app.element.querySelector(".dsl-canon").textContent;
+    for (const s of ["Heliopause · enters the Solar System", "Launch light reaches the Sun", "Ejection threshold"]) assert.ok(table.includes(s), s);
+    assert.equal(app.element.querySelector(".dsl-canon").open, false, "canon details start collapsed (shorter window)");
+    assert.equal(srv.world.public, null);
   });
 
   test("canon on a non-Gregorian calendar asks for the launch anchor, then places every event from it", async () => {

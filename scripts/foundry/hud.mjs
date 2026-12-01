@@ -7,6 +7,7 @@ import { buildModel, stateName } from "../core/model.mjs";
 import { renderStrip } from "../core/render.mjs";
 import { t } from "../core/i18n.mjs";
 import { MOD, visibleToParty } from "./storage.mjs";
+import { patchHTML } from "./patch.mjs";
 
 const ROOT_ID = "darkstar-solar-line-hud";
 
@@ -96,18 +97,18 @@ export class SolarLineHud {
       open: this.open,
       dscOpen: this.dscOpen,
       collapsed: game.settings.get(MOD, "collapsed"),
-      still: game.settings.get(MOD, "animations") === false,
+      still: game.settings.get(MOD, "motion") === "off",
       isGM,
       badges,
       dsc
     });
     if (html !== this._lastHTML) {
-      const active = document.activeElement;
-      const focusClass = this.root.contains(active) ? [...active.classList].find((c) => c.startsWith("dsl-")) : null;
-      this.root.innerHTML = html;
+      // Patch in place: keeps nodes (and their running animations and focus) across clock ticks.
+      patchHTML(this.root, html);
       this._lastHTML = html;
-      if (focusClass) this.root.querySelector(`.${focusClass}`)?.focus({ preventScroll: true });
     }
+    const motion = game.settings.get(MOD, "motion");
+    this.root.classList.toggle("dsl-force-motion", motion === "on");
     this.root.hidden = !html;
     this.position();
   }

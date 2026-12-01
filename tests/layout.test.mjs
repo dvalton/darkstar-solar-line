@@ -20,7 +20,7 @@ async function place({ nav, viewport = { width: 1600, height: 900 } }) {
   Object.defineProperty(dom.window, "innerWidth", { value: viewport.width });
   Object.defineProperty(dom.window, "innerHeight", { value: viewport.height });
   globalThis.requestAnimationFrame = (fn) => (fn(), 1);
-  const values = new Map([["darkstar-solar-line.offset", 8], ["darkstar-solar-line.collapsed", false], ["darkstar-solar-line.hudVisible", true], ["darkstar-solar-line.animations", true]]);
+  const values = new Map([["darkstar-solar-line.offset", 8], ["darkstar-solar-line.collapsed", false], ["darkstar-solar-line.hudVisible", true], ["darkstar-solar-line.motion", "auto"]]);
   const g = createGame({ cal: createCalendar(), worldTime: 108 * DAY });
   globalThis.canvas = { scene: null };
   globalThis.game = { user: { isGM: true }, scenes: {}, time: g.time, modules: g.modules, settings: { get: (m, k) => values.get(`${m}.${k}`), set: async () => {} } };

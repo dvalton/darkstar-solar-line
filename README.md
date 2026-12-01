@@ -63,13 +63,13 @@ Off by default. In the console you set a qualitative state and a short note for 
 
 ## 3. Canon timeline (built in)
 
-The campaign's canon dates are hard-coded in `scripts/core/canon.mjs`. With **Use the canon timeline** on (the default), the private schedule's dates come from it; you do not type them.
+The campaign's canon dates are hard-coded in `scripts/core/canon.mjs`. The console lists them in your world's calendar; there are no date fields to fill in.
 
 | Source | Fact |
 |---|---|
 | Canon | Launch on 25 December 2505, about 24 light-years away, at about the speed of light → about 24 years (24 × 365 + 6 leap days = **8,766 days**). Impact on **25 December 2529**. |
 | Earlier conversation (not in the files) | The Sun is destroyed two to three weeks after impact → 8–15 January 2530. |
-| Table choice (not canon) | Forecast window: all of 2529 and 2530. |
+| Table choice (not canon) | Forecast window: 1 January 2529 to 31 December 2530. |
 | Invented to make the maths exact | Launch at 04:12 UTC, impact at 19:33 UTC, distance 23.96 ly, ejection at 2530-01-11 18:00 UTC. The speed follows from these: 0.99826 c (γ ≈ 16.96). The stranglet itself experiences about 1.4 years. |
 
 Computed events (Sun's frame, radial path, UTC):
@@ -94,12 +94,12 @@ The stranglet arrives only about 15 days after the light of its own launch. That
 **On the bars:**
 
 - ***Exact date* with milestones shown** (default with the canon): the approach bar switches to a **logarithmic distance-to-Sun scale**. Oort, Inner Oort, Heliopause, Kuiper, Neptune, Jupiter, Earth and Mercury are marked as ticks; passed ones fade and the next one is highlighted. The readout adds "Next: Heliopause · enters the Solar System in 3 h 20 min", and the detail panel gives the current distance. On a time-linear bar, every milestone from the inner Oort cloud inward would sit on the Sun's edge, so this bar uses distance instead. The "% of the path" in the detail stays time-linear.
-- ***Forecast***: the window band covers 2529–2530. The forecast reveals no exact date, so no milestones are drawn on it.
+- ***Forecast***: the window band covers 1 Jan 2529 – 31 Dec 2530. The forecast reveals no exact date, so no milestones are drawn on it.
 - ***Impact occurred***: the structure bar runs from the canon impact to the canon ejection.
 
 **Calendar:** the module first **proves** your calendar is Gregorian, by round trips of month lengths, leap days and the full launch-to-ejection span. Then every canon date converts exactly. If it is not Gregorian (a setting calendar, say), the console asks for the world date that stands for the launch, and every event is placed from it in elapsed seconds.
 
-Turning **Use the canon timeline** off unlocks the manual date fields. Your manual values are kept separately, so switching back and forth loses nothing. Canon dates are never published automatically: you still choose what the party sees and click **Apply to party**.
+Canon dates are never published automatically: you still choose what the party sees and click **Apply to party**.
 
 ## 4. Calendar configuration
 
@@ -120,7 +120,7 @@ The top of the console shows the active provider, the sync state and any diagnos
 | Public projection (minimal copy per state) | world setting `public` | everyone |
 | Published DSC signals | world setting `dscPublic` | everyone |
 | Private schedule + DSC notes | GM's `user`-scope setting `privateUser` **or** `client` setting `privateBrowser` | see below |
-| GM mode, collapsed, offset, animations | `client` settings | the local browser only |
+| GM mode, collapsed, offset, animated effects | `client` settings | the local browser only |
 | Publication draft | console memory | nobody (gone on cancel or reload) |
 
 - The projection is built from an **allow-list**. *Forecast* carries only `start`, `end` and, if disclosable, `origin`. *Exact date* carries `impact`, `origin` if disclosable, and the milestones flag. *Impact occurred* carries `impact` and `ejection`. Nothing else ever leaves the GM.
@@ -155,6 +155,7 @@ Use a **test world**, one browser for the GM and **another browser or profile** 
   - Click and drag right next to the strip: the map responds.
   - Change scenes repeatedly: never two strips.
   - Check light and dark maps, Tab/Enter/Esc, ▴ collapse, *Strip vertical offset* and *Animated effects*.
+  - With the calendar clock running, the Sun surface must keep turning and the corona pulsing.
 - **J. Late login.** Close the GM browser, advance time, and log in as a player: the last publication shows, recomputed for now, with no replayed effects.
 - **K. DSC.** Off: no DSC button. On with a private note: the player does not see the note. A published signal appears in the player's DSC detail.
 
@@ -191,6 +192,13 @@ All textures are generated procedurally by `tools/generate-textures.py`; there a
 | **Tested automatically** | 78 `node --test` tests: maths, the 16 audience combinations, calendar scenarios (native, Reborn API double, 30 h days, Gregorian proof, desync, fallbacks), canon physics, the HUD and console in jsdom, boot under 14.370/14.371 doubles, and static checks (no real-time clock, no clock writes, no chat or notifications, CSS isolation, animation kill-switches). Visual review and click-through near the strip were checked in headless Chrome on a page that **imitates** Foundry's layout. |
 | **Tested in real Foundry** | **Nothing yet.** No licensed Foundry instance or real Simple Calendar Reborn was available while building this. |
 | **Pending at the table** | All of §6, especially the user-scope secrecy audit (F), real Reborn (C), layout under the real v14 CSS (I), and coexistence with your other active modules. |
+
+### Animation
+
+The Sun's surface turns and boils, the corona pulses, the plasma stream flows and the stranglet's lensing ring flickers. All of it is compositor-only CSS, with no timers. *Module Settings › Animated effects*:
+- **Automatic** (default): follows your system's reduce-motion preference. On Windows, *Settings › Accessibility › Visual effects › Animation effects* off counts as "reduce motion", and the strip stays still.
+- **Always:** animates regardless.
+- **Off:** never animates.
 
 ### Known limitations
 

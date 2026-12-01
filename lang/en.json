@@ -185,8 +185,7 @@
       "PrivatePanel": "GM only",
       "GmView": "GM view",
       "GmViewNote": "Changes only your own HUD, immediately. Nothing is sent to the party.",
-      "Schedule": "Private schedule",
-      "ScheduleNote": "Dates in the campaign calendar ({provider}). Empty fields are allowed; each state only requires what it uses. Saving does not revise what the party has already received.",
+      "Schedule": "Schedule (canon, fixed)",
       "OriginDisclosable": "The approach reference may be disclosed to the party (Forecast / Exact date)",
       "ShowMilestones": "Show canon milestones to the party on Exact date (log distance bar + next milestone)",
       "Ejection": "Ejection",
@@ -205,9 +204,8 @@
       "Clear": "clear",
       "Empty": "empty",
       "DayLength": "calendar day = {s} world seconds",
-      "Save": "Save private schedule",
       "Unsaved": "Unsaved changes",
-      "Saved": "Private schedule saved. Nothing was published.",
+      "Saved": "Saved. Nothing was published.",
       "PublishPanel": "Publish to party",
       "PartyView": "Party view",
       "PartyViewNote": "Choosing here only prepares a local draft. Only “Apply to party” publishes.",
@@ -229,8 +227,8 @@
       "VisibilityNote": "Visibility is not a knowledge state: hiding does not change what was published.",
       "Canon": "Canon timeline",
       "CanonFacts": "Canon: launched {launch} UTC from {ly} light-years; impact {impact} UTC ({days} days); ejection {ejection} UTC. Speed {beta} c (γ ≈ {gamma}); the stranglet itself experiences about {tau} years.",
-      "CanonCalendarOk": "Your calendar was verified as Gregorian: canon dates convert exactly.",
-      "CanonCalendarNo": "Calendar is not a verified Gregorian calendar ({reason}). Set the world date that stands for the launch (below) to use the canon timeline.",
+      "CanonCalendarOk": "Your calendar was verified as Gregorian: the canon dates below are exact.",
+      "CanonCalendarNo": "Calendar is not a verified Gregorian calendar ({reason}). Set the world date that stands for the launch (2505-12-25) to place the canon timeline.",
       "CanonTable": "Canon events, relative to the effective impact instant",
       "CanonNoImpact": "Set the impact instant to see the milestones.",
       "MilestoneCol": "Milestone",
@@ -251,11 +249,9 @@
       "AuditNote": "The private schedule carries a random marker. In a real player account, open the browser console (F12) and run:",
       "AuditSaveFirst": "save the schedule first",
       "AuditExpected": "Expected result: found: false. If it is true, set “Where to store the private schedule” to “This browser only”.",
-      "UseCanon": "Use the canon timeline (launch, forecast window, impact, ejection)",
-      "CanonOn": "Canon timeline on. Dates come from the canon; nothing was published.",
-      "CanonOff": "Canon timeline off. The manual dates below are used; nothing was published.",
-      "CanonAnchored": "Calendar is not a verified Gregorian calendar ({reason}). Canon events are placed from the launch date you set below, in elapsed seconds.",
-      "RelImpactCol": "Relative to impact"
+      "CanonAnchored": "Calendar is not a verified Gregorian calendar ({reason}). Canon events are placed from the launch date below, in elapsed seconds.",
+      "RelImpactCol": "Relative to impact",
+      "SaveAnchor": "Save launch date"
     },
     "Dsc": {
       "Title": "Darkstar Collective integrity · published signals",
@@ -292,14 +288,17 @@
         "Name": "Strip vertical offset (px)",
         "Hint": "Moves the strip away from the scene navigation."
       },
-      "Animations": {
-        "Name": "Animated effects",
-        "Hint": "Sun surface, corona and stranglet animation. Always off when the system asks for reduced motion."
-      },
       "Menu": {
         "Name": "GM console",
         "Label": "Open Solar Line console",
         "Hint": "Audience selectors, private schedule, publication, canon timeline and DSC."
+      },
+      "Motion": {
+        "Name": "Animated effects",
+        "Hint": "Sun surface, corona, plasma and stranglet animation. Automatic follows your system's reduce-motion preference; Always animates regardless.",
+        "auto": "Automatic (follow system)",
+        "on": "Always",
+        "off": "Off"
       }
     },
     "Keys": {
