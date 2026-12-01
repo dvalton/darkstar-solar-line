@@ -58,7 +58,11 @@ export class SolarLineHud {
     this._queued = true;
     const run = () => {
       this._queued = false;
-      this.render();
+      try {
+        this.render();
+      } catch (err) {
+        console.error("Darkstar: Solar Line | HUD render failed", err);
+      }
     };
     if (typeof requestAnimationFrame === "function") requestAnimationFrame(run);
     else setTimeout(run, 0);
@@ -140,14 +144,23 @@ export class SolarLineHud {
       const sb = document.getElementById("sidebar");
       if (sb) width = sb.getBoundingClientRect().left;
     }
+    const stripWidth = Math.min(760, Math.max(240, width - 24));
+    const stripLeft = left + width / 2 - stripWidth / 2;
+    // Since v13 the core scene navigation is a vertical list on the left. Only step below a
+    // navigation element that is a short horizontal bar actually crossing the strip's columns;
+    // never follow a tall vertical list down the screen.
     const nav = document.getElementById("scene-navigation") ?? document.getElementById("navigation");
     if (nav) {
       const rn = nav.getBoundingClientRect();
-      if (rn.height > 0 && rn.top < top + 160) top = Math.max(top, rn.bottom);
+      const overlapsColumns = rn.right > stripLeft && rn.left < stripLeft + stripWidth;
+      const isBar = rn.height > 0 && rn.height <= 80 && rn.width > rn.height;
+      if (overlapsColumns && isBar && rn.top < top + 120) top = Math.max(top, rn.bottom);
     }
     const offset = Number(game.settings.get(MOD, "offset")) || 0;
+    const viewportH = window.innerHeight || document.documentElement.clientHeight || 800;
+    const maxTop = Math.max(0, viewportH - 140); // always keep the strip on screen
     this.root.style.left = `${Math.round(left + width / 2)}px`;
-    this.root.style.top = `${Math.round(top + offset)}px`;
-    this.root.style.setProperty("--dsl-max-width", `${Math.max(240, Math.round(width - 24))}px`);
+    this.root.style.top = `${Math.round(Math.min(maxTop, Math.max(0, top + offset)))}px`;
+    this.root.style.setProperty("--dsl-max-width", `${Math.round(stripWidth)}px`);
   }
 }

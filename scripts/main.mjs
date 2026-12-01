@@ -122,7 +122,29 @@ Hooks.once(
       mod.api = Object.freeze({
         openConsole,
         audit,
-        diagnostic: () => (game.user.isGM ? structuredClone(state.time.diagnostic) : null)
+        diagnostic: () => (game.user.isGM ? structuredClone(state.time.diagnostic) : null),
+        /** Layout check for support: where the strip is and what sits on top of it. No schedule data. */
+        debug: () => {
+          const root = document.getElementById("darkstar-solar-line-hud");
+          const r = root?.getBoundingClientRect();
+          const cs = root ? getComputedStyle(root) : null;
+          const probe = r && r.width ? document.elementFromPoint(r.left + r.width / 2, r.top + 20) : null;
+          return {
+            version: mod.version,
+            isGM: !!game.user.isGM,
+            mounted: !!root,
+            hidden: root?.hidden ?? null,
+            hasContent: !!root?.innerHTML,
+            rect: r ? { left: Math.round(r.left), top: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) } : null,
+            viewport: { width: window.innerWidth, height: window.innerHeight },
+            position: cs?.position,
+            zIndex: cs?.zIndex,
+            styleLoaded: cs?.position === "fixed",
+            topElement: probe ? `${probe.tagName.toLowerCase()}${probe.id ? "#" + probe.id : ""}${probe.className && typeof probe.className === "string" ? "." + probe.className.split(" ").join(".") : ""}` : null,
+            publishedState: state.ctrl.published()?.state ?? null,
+            visibleToParty: game.settings.get(MOD, "hudVisible")
+          };
+        }
       });
     }
   })

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1
+
+- Fix: the strip could be pushed off the bottom of the screen. Since v13 the core scene navigation is a tall vertical list; the strip now only steps below a navigation bar that actually crosses its columns, and is always clamped on screen.
+- HUD render errors are now logged instead of failing silently.
+- `game.modules.get("darkstar-solar-line").api.debug()` reports where the strip is and what covers it (no schedule data).
+
 ## 2.0.0
 
 - New visual design: starfield scene, textured animated Sun with limb darkening and corona, stranglet drawn as a black lensing core with a dark trail; post-impact composition with the wounded Sun as the origin of a flowing plasma stream.
