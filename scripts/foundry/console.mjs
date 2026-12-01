@@ -240,7 +240,10 @@ ${buttons}${echo}</div>`;
       const hasDraft = !!ctrl.draft();
       if (!r || !r.state) return `<p class="dsl-note">${esc(t("DSL.Console.PreviewChoose"))}</p>`;
       let body;
-      if (hasDraft && !r.ok) {
+      const canonOk = ctrl.canonStatus()?.ok === true;
+      if (hasDraft && !r.ok && !canonOk) {
+        body = `<p class="dsl-diag">${esc(t("DSL.Console.CanonNotPlaced"))}</p>`;
+      } else if (hasDraft && !r.ok) {
         body = `<ul class="dsl-errors">${r.errors.map((e) => `<li><strong>${esc(e.label)}:</strong> ${esc(e.message)}</li>`).join("")}</ul>`;
       } else {
         const proj = hasDraft ? r.projection : ctrl.published();

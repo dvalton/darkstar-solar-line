@@ -167,9 +167,20 @@ export class SimpleCalendarProvider {
       time = NaN;
     }
     if (!finite(time)) return { ok: false, error: t("DSL.Error.NotConverted") };
-    const v = this.components(time);
-    if (v.year !== year || v.month !== month || v.day !== day || v.hour !== hour || v.minute !== minute) return { ok: false, error: t("DSL.Error.RoundTrip") };
-    return { ok: true, t: time };
+    const same = (x) => {
+      const v = this.components(x);
+      return v.year === year && v.month === month && v.day === day && v.hour === hour && v.minute === minute;
+    };
+    if (same(time)) return { ok: true, t: time };
+    // Simple Calendar (Reborn 2.6.x and the original) clamps the day using the leap state of the
+    // calendar's CURRENT year before switching to the requested year, so e.g. 29 Feb 2508 becomes
+    // 28 Feb when the world is in 2026. Convert the previous day and add one calendar day instead,
+    // and accept it only if the round trip confirms the requested date.
+    if (day > 1 && this.scale.secDay) {
+      const prev = this.toInstant({ year, month, day: day - 1, hour, minute, second });
+      if (prev.ok && same(prev.t + this.scale.secDay)) return { ok: true, t: prev.t + this.scale.secDay };
+    }
+    return { ok: false, error: t("DSL.Error.RoundTrip") };
   }
   format(time) {
     try {

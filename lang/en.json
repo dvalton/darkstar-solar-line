@@ -251,7 +251,8 @@
       "AuditExpected": "Expected result: found: false. If it is true, set “Where to store the private schedule” to “This browser only”.",
       "CanonAnchored": "Calendar is not a verified Gregorian calendar ({reason}). Canon events are placed from the launch date below, in elapsed seconds.",
       "RelImpactCol": "Relative to impact",
-      "SaveAnchor": "Save launch date"
+      "SaveAnchor": "Save launch date",
+      "CanonNotPlaced": "The canon timeline is not placed in your calendar yet, so this state has no dates. See “Schedule (canon, fixed)” on the left."
     },
     "Dsc": {
       "Title": "Darkstar Collective integrity · published signals",

@@ -78,7 +78,7 @@ export function createGregorianCalendar() {
 }
 
 /** Simulated SimpleCalendar.api on top of a calendar, with an optional offset (desync). */
-export function createSimpleCalendar(cal, game, { offset = 0, broken = false } = {}) {
+export function createSimpleCalendar(cal, game, { offset = 0, broken = false, currentYearLeapBug = false } = {}) {
   const yz = cal.years?.yearZero ?? 0;
   const api = {
     timestamp: () => game.time.worldTime + offset,
@@ -96,6 +96,13 @@ export function createSimpleCalendar(cal, game, { offset = 0, broken = false } =
     },
     dateToTimestamp({ year = 0, month = 0, day = 0, hour = 0, minute = 0, seconds = 0 }) {
       const leap = cal.isLeapYear?.(year - yz);
+      if (currentYearLeapBug) {
+        // Reproduces SC's DateToTimestamp: the day is clamped with the CURRENT year's month length.
+        const cur = cal.timeToComponents(game.time.worldTime);
+        const m = cal.months.values[month];
+        const len = cal.isLeapYear?.(cur.year) ? m.leapDays ?? m.days : m.days;
+        if (day >= len) day = len - 1;
+      }
       let doy = day;
       for (let i = 0; i < month; i++) doy += leap ? cal.months.values[i].leapDays ?? cal.months.values[i].days : cal.months.values[i].days;
       return cal.componentsToTime({ year: year - yz, day: doy, hour, minute, second: seconds });

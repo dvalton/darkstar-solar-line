@@ -86,6 +86,20 @@ describe("canon → world time", () => {
     assert.equal(time.provider.id, "sc-reborn");
     assert.equal(canonInstants({ provider: time.provider }).gregorian, true);
   });
+  test("Simple Calendar Reborn's current-year leap clamp (world in 2026) is worked around", () => {
+    const cal = createGregorianCalendar();
+    const game = createGame({ cal, active: [ID_SC_REBORN], worldTime: Date.UTC(2026, 11, 1, 0, 2, 7) / 1000 });
+    const time = new TimeAdapter({ game, SimpleCalendar: createSimpleCalendar(cal, game, { currentYearLeapBug: true }) });
+    assert.equal(time.provider.id, "sc-reborn");
+    const leapDay = time.provider.toInstant({ year: 2508, month: 2, day: 29, hour: 6 });
+    assert.equal(leapDay.ok, true);
+    assert.deepEqual(time.provider.components(leapDay.t), { year: 2508, month: 2, day: 29, hour: 6, minute: 0, second: 0 });
+    assert.equal(time.provider.toInstant({ year: 2505, month: 2, day: 29 }).ok, false, "29 Feb of a common year is still rejected");
+    const g = verifyGregorian(time.provider);
+    assert.equal(g.ok, true, g.reason);
+    const c = canonInstants({ provider: time.provider });
+    assert.equal(formatGregorian(time.provider.components(c.impact)), "2529-12-25 19:33:00");
+  });
   test("non-Gregorian calendars need a launch anchor; events then follow in elapsed seconds", () => {
     for (const cal of [createCalendar(), createCalendar({ hoursPerDay: 30 })]) {
       const time = new TimeAdapter({ game: createGame({ cal }) });

@@ -202,6 +202,8 @@ The Sun's surface turns and boils, the corona pulses, the plasma stream flows an
 
 ### Known limitations
 
+- Simple Calendar (Reborn 2.6.x and the original) checks leap days against the world's *current* year when converting a date. The module works around it: a leap day is converted as the previous day plus one day, then confirmed by round trip.
+
 - The `user` scope is not documented as secret; audit F is the proof. The fallback ("This browser only") ties the schedule to one browser.
 - The GM view mode is per browser.
 - With more than one GM, each GM account has its own private schedule.

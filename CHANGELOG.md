@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.1
+
+- Fix: a Gregorian calendar in Simple Calendar Reborn was reported as "not Gregorian (no Gregorian leap day)", so the canon timeline was not placed and Forecast showed "Required" errors. Simple Calendar clamps the day with the leap state of the world's current year (e.g. 2026) before switching to the requested year, turning 29 Feb 2508 into 28 Feb. Leap days are now converted as "previous day + 1 day" and confirmed by round trip.
+- When the canon cannot be placed, the publish preview says so instead of listing missing fields.
+
 ## 2.2.0
 
 - Fix: the Sun never visibly animated while the calendar clock was running. Every world-time tick rebuilt the strip and restarted all animations; the strip is now patched in place, so animations keep running.
