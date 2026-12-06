@@ -1,3 +1,4 @@
+import { renderBoard } from "../scripts/core/board.mjs";
 import "./setup.mjs";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
@@ -214,22 +215,18 @@ describe("two independent selectors", () => {
     assert.equal(late.received.length, 0, "no replay of old events");
   });
 
-  test("DSC: off by default; private notes never leave; only published signals appear", async () => {
+  test("field reports: only published signals reach players, and they can be withdrawn", async () => {
     const srv = createServer();
     const gm = srv.session("gm", { gm: true });
     const pl = srv.session("p", { gm: false });
-    assert.equal(pl.ctrl.dscPublic().enabled, false);
-    await gm.ctrl.savePrivate({ dsc: { coordination: { state: "strained", note: "SECRET-NOTE-123" } } });
-    assert.ok(!JSON.stringify(srv.world).includes("SECRET-NOTE-123"));
-    await gm.ctrl.setDscEnabled(true);
+    assert.equal(pl.ctrl.dscPublic().signals.length, 0);
     await gm.ctrl.publishSignal("The dock crew awaits second authorisation");
     const d = pl.ctrl.dscPublic();
     assert.deepEqual(d.signals.map((s) => s.text), ["The dock crew awaits second authorisation"]);
-    assert.ok(!JSON.stringify(srv.world).includes("strained"));
-    const html = renderStrip(buildModel({ v: 1, state: "none", rev: 1, publishedAt: 0, data: {} }, 0, {}), { id: "h", dsc: { signals: d.signals } });
+    const html = renderBoard({ crisis: null, freeman: null, reports: d.signals, tab: "crisis" });
     assert.match(html, /second authorisation/);
-    assert.doesNotMatch(html, /SECRET-NOTE|GM private/);
     await gm.ctrl.withdrawSignal(d.signals[0].id);
     assert.equal(pl.ctrl.dscPublic().signals.length, 0);
   });
+
 });

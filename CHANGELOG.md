@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.0.0
+
+- New **DSC Board** for players, opened from the strip's DSC button, replacing the old DSC detail panel.
+  - **Crisis:** metric cards (value, band, trend, history), consequences grouped by game system with their state, rules shown only when the GM reveals them ([Unknown] otherwise), and field reports.
+  - **Free the Freeman:** a locked teaser, then keys and breadcrumbs revealed one by one.
+- GM console now has tabs: Solar Line, Crisis, Free the Freeman. It adds content pack import and removal, exact metric controls with live bands and consequence states, per-item reveal toggles, a pending-changes summary and separate publish buttons.
+- Campaign content lives in a private content pack (JSON) imported by the GM; it is not part of the public module.
+- Removed the qualitative DSC dimensions (coordination / capacity / legitimacy); field reports are kept.
+
 ## 2.2.1
 
 - Fix: a Gregorian calendar in Simple Calendar Reborn was reported as "not Gregorian (no Gregorian leap day)", so the canon timeline was not placed and Forecast showed "Required" errors. Simple Calendar clamps the day with the leap state of the world's current year (e.g. 2026) before switching to the requested year, turning 29 Feb 2508 into 28 Feb. Leap days are now converted as "previous day + 1 day" and confirmed by round trip.

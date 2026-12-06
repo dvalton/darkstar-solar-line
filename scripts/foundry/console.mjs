@@ -4,7 +4,8 @@
  * ("Party view" + preview + Apply/Cancel).
  */
 import { STATES, finite, formatDuration } from "../core/math.mjs";
-import { fieldLabel, normalizePrivate, DSC_DIMENSIONS, DSC_STATES } from "../core/projection.mjs";
+import { fieldLabel, normalizePrivate } from "../core/projection.mjs";
+import { crisisGmView } from "../core/crisis.mjs";
 import { buildModel, stateName } from "../core/model.mjs";
 import { renderStrip, esc } from "../core/render.mjs";
 import { CANON, canonPhysics, canonEvents, formatGregorian } from "../core/canon.mjs";
@@ -29,6 +30,7 @@ export function createConsoleClass({ ctrl, time, onChange }) {
       super(...args);
       this._dirty = false;
       this._message = null;
+      this.tab = "solar";
     }
 
     async _renderHTML() {
@@ -63,6 +65,12 @@ export function createConsoleClass({ ctrl, time, onChange }) {
   <img src="modules/${MOD}/assets/emblem.svg" alt="" width="40" height="40" />
   <div class="dsl-c-status">${this._statusHTML()}</div>
 </header>
+<nav class="dsl-c-tabs" role="tablist">
+  <button type="button" role="tab" class="dsl-c-tabbtn" data-pane="solar" aria-selected="${this.tab === "solar"}">${L("TabSolar")}</button>
+  <button type="button" role="tab" class="dsl-c-tabbtn" data-pane="crisis" aria-selected="${this.tab === "crisis"}">${L("TabCrisis")}</button>
+  <button type="button" role="tab" class="dsl-c-tabbtn" data-pane="freeman" aria-selected="${this.tab === "freeman"}">${L("TabFreeman")}</button>
+</nav>
+<div class="dsl-c-pane" data-pane="solar" ${this.tab === "solar" ? "" : "hidden"}>
 <div class="dsl-c-cols">
 <section class="dsl-panel dsl-panel-private">
   <h2>${L("PrivatePanel")}</h2>
@@ -99,10 +107,6 @@ export function createConsoleClass({ ctrl, time, onChange }) {
   <div class="dsl-msg" role="status">${this._message ? esc(this._message) : ""}</div>
   <h3>${L("Visibility")}</h3>
   ${this._visibilityHTML()}
-  <details class="dsl-dsc-console">
-    <summary>${L("DscSummary")}</summary>
-    ${this._dscHTML(p)}
-  </details>
   <details class="dsl-audit">
     <summary>${L("Audit")}</summary>
     <p class="dsl-note">${L("AuditNote")}</p>
@@ -110,7 +114,10 @@ export function createConsoleClass({ ctrl, time, onChange }) {
     <p class="dsl-note">${L("AuditExpected")}</p>
   </details>
 </section>
-</div>`;
+</div>
+</div>
+<div class="dsl-c-pane" data-pane="crisis" ${this.tab === "crisis" ? "" : "hidden"}><div class="dsl-crisis-body">${this._crisisHTML()}</div></div>
+<div class="dsl-c-pane" data-pane="freeman" ${this.tab === "freeman" ? "" : "hidden"}><div class="dsl-freeman-body">${this._freemanHTML()}</div></div>`;
     }
 
     _statusHTML() {
@@ -268,24 +275,76 @@ ${scene ? `<label class="dsl-check"><input type="checkbox" name="hideScene" ${sc
         : `<p class="dsl-note dsl-signals">${esc(t("DSL.Console.DscNoSignals"))}</p>`;
     }
 
-    _dscHTML(p) {
+    _packStatusHTML(pack) {
+      const L = (k, d) => esc(t(`DSL.Console.${k}`, d));
+      const status = pack
+        ? `<p class="dsl-note">${L("PackLoaded", { title: pack.title || pack.id, metrics: pack.crisis.metrics.length, consequences: pack.crisis.consequences.length, keys: pack.freeman.keys.length, crumbs: pack.freeman.crumbs.length })}</p>`
+        : `<p class="dsl-diag">${L("PackNone")}</p>`;
+      return `${status}<div class="dsl-row"><label class="dsl-file"><i class="fa-solid fa-file-import"></i> ${L("PackImport")} <input type="file" name="pack-file" accept=".json,application/json" /></label>${pack ? `<button type="button" class="dsl-pack-remove">${L("PackRemove")}</button>` : ""}</div>`;
+    }
+
+    _msgHTML() {
+      return this._message ? `<div class="dsl-msg" role="status">${esc(this._message)}</div>` : "";
+    }
+
+    _crisisHTML() {
+      const L = (k, d) => esc(t(`DSL.Console.${k}`, d));
+      const pack = ctrl.pack();
+      if (!pack) return `${this._packStatusHTML(null)}${this._msgHTML()}<h3>${L("ReportsHead")}</h3>${this._reportsHTML()}`;
+      const view = crisisGmView(pack, ctrl.crisisState());
+      const pub = ctrl.crisisPublished();
+      const pubM = (id) => pub?.metrics?.find((x) => x.id === id);
+      const pubC = (id) => pub?.consequences?.find((x) => x.id === id);
+      const unit = (u) => esc(u === "%" ? "%" : u);
+      const metrics = view.metrics
+        .map((m) => {
+          const pm = pubM(m.id);
+          return `<tr><td><strong>${esc(m.name)}</strong><br/><span class="dsl-note">${esc(m.description)}</span></td><td class="dsl-nowrap"><input type="number" name="metric:${esc(m.id)}" value="${m.value}" min="${m.min}" max="${m.max}" step="${m.step}" /> ${unit(m.unit)}</td><td><span class="dsl-pill dsl-pill--${m.band.index}">${esc(m.band.name)}</span></td><td>${pm ? `${pm.value} · ${esc(pm.band)}` : "—"}</td></tr>`;
+        })
+        .join("");
+      const cons = view.consequences
+        .map((c) => {
+          const pc = pubC(c.id);
+          return `<tr><td><strong>${esc(c.name)}</strong><br/><span class="dsl-note">${esc(c.system)}</span></td><td><span class="dsl-pill dsl-pill--${c.level}">${esc(c.state)}</span></td><td><input type="checkbox" name="creveal:${esc(c.id)}" ${c.revealed ? "checked" : ""} /></td><td>${pc ? `${esc(pc.state)}${pc.revealed ? "" : ` · ${esc(t("DSL.Board.Unknown"))}`}` : "—"}</td></tr>`;
+        })
+        .join("");
+      const pending = ctrl.crisisPending();
+      return `${this._packStatusHTML(pack)}
+<h3>${L("MetricsHead")}</h3>
+<table class="dsl-ctable"><thead><tr><th>${L("MetricCol")}</th><th>${L("ValueCol")}</th><th>${L("BandCol")}</th><th>${L("PartyCol")}</th></tr></thead><tbody>${metrics}</tbody></table>
+<h3>${L("ConsequencesHead")}</h3>
+<table class="dsl-ctable"><thead><tr><th>${L("MetricCol")}</th><th>${L("StateCol")}</th><th>${L("RevealCol")}</th><th>${L("PartyCol")}</th></tr></thead><tbody>${cons}</tbody></table>
+<p class="${pending.length ? "dsl-diag" : "dsl-note"}">${pending.length ? L("Pending", { list: pending.join("; ") }) : L("NoPending")}</p>
+<div class="dsl-row dsl-publish"><button type="button" class="dsl-apply dsl-publish-crisis"><i class="fa-solid fa-tower-broadcast"></i> ${L("PublishCrisis")}</button></div>
+${this._msgHTML()}
+<h3>${L("ReportsHead")}</h3>${this._reportsHTML()}`;
+    }
+
+    _reportsHTML() {
       const L = (k) => esc(t(`DSL.Console.${k}`));
-      const pub = ctrl.dscPublic();
-      const dims = DSC_DIMENSIONS.map((k) => {
-        const d = p.dsc[k];
-        const opts = DSC_STATES.map((v) => `<option value="${v}" ${d.state === v ? "selected" : ""}>${esc(t(`DSL.Dsc.${v}`))}</option>`).join("");
-        return `<div class="dsl-dsc-dim"><span class="dsl-lbl">${esc(t(`DSL.Dsc.${k}`))}</span><select name="dsc-${k}-state">${opts}</select>
-<input type="text" maxlength="280" name="dsc-${k}-note" placeholder="${L("DscNotePlaceholder")}" value="${esc(d.note)}" /></div>`;
-      }).join("");
-      return `<label class="dsl-check"><input type="checkbox" name="dscEnabled" ${pub.enabled ? "checked" : ""} /> ${L("DscEnable")}</label>
-<p class="dsl-note">${L("DscNote")}</p>
-${dims}
-<div class="dsl-row"><button type="button" class="dsl-dsc-save">${L("DscSave")}</button></div>
-<h4>${L("DscSignals")}</h4>
-<div class="dsl-signals-box">${this._signalsHTML()}</div>
+      return `<div class="dsl-signals-box">${this._signalsHTML()}</div>
 <div class="dsl-row"><input type="text" maxlength="200" name="newSignal" placeholder="${L("DscPlaceholder")}" />
 <button type="button" class="dsl-dsc-publish">${L("DscPublish")}</button></div>
 <p class="dsl-note">${L("DscWithdrawNote")}</p>`;
+    }
+
+    _freemanHTML() {
+      const L = (k, d) => esc(t(`DSL.Console.${k}`, d));
+      const pack = ctrl.pack();
+      if (!pack) return `${this._packStatusHTML(null)}${this._msgHTML()}`;
+      const st = ctrl.freemanState();
+      const pub = ctrl.freemanPublished();
+      let party = t("DSL.Console.FreemanPartyNothing");
+      if (pub && !pub.unlocked) party = t("DSL.Console.FreemanPartyLocked");
+      else if (pub) party = t("DSL.Console.FreemanPartyUnlocked", { k: pub.keys.filter((x) => x.revealed).length, c: pub.crumbs.filter((x) => x.revealed).length });
+      const row = (x) => `<li class="dsl-fm-row"><label class="dsl-check"><input type="checkbox" name="freveal:${esc(x.id)}" ${st.reveal[x.id] ? "checked" : ""} /> <strong>${esc(x.name)}</strong></label> <span class="dsl-note">${esc(x.location)}</span><p>${esc(x.text)}</p>${x.gm ? `<p class="dsl-note">${L("GmNote")}: ${esc(x.gm)}</p>` : ""}</li>`;
+      return `<label class="dsl-check"><input type="checkbox" name="funlock" ${st.unlocked ? "checked" : ""} /> <strong>${L("FreemanUnlock")}</strong></label>
+<p class="dsl-note">${L("FreemanLockedNote", { teaser: pack.freeman.teaser })}</p>
+<p class="dsl-note">${L("FreemanParty", { state: party })}</p>
+<div class="dsl-row dsl-publish"><button type="button" class="dsl-apply dsl-publish-freeman"><i class="fa-solid fa-tower-broadcast"></i> ${L("PublishFreeman")}</button></div>
+${this._msgHTML()}
+<h3>${L("KeysHead")}</h3><ul class="dsl-fm-list">${pack.freeman.keys.map(row).join("")}</ul>
+<h3>${L("CrumbsHead")}</h3><ul class="dsl-fm-list">${pack.freeman.crumbs.map(row).join("")}</ul>`;
     }
 
     /* ---------------------------------------------------------- events */
@@ -309,12 +368,39 @@ ${dims}
       else if (el.name === "hideScene") {
         const scene = globalThis.canvas?.scene ?? game.scenes?.viewed;
         if (scene) await scene.setFlag(MOD, "hidden", el.checked);
-      } else if (el.name === "dscEnabled") await ctrl.setDscEnabled(el.checked);
-      else if (el.name === "originDisclosable" || el.name === "showMilestones") {
+      } else if (el.name === "originDisclosable" || el.name === "showMilestones") {
         await ctrl.savePrivate({ [el.name]: el.checked });
         this._message = t("DSL.Console.Saved");
         this.refreshLive();
         onChange();
+      } else if (el.name?.startsWith("metric:")) {
+        await ctrl.setMetric(el.name.slice(7), el.value);
+        this._message = null;
+        this.refreshLive();
+      } else if (el.name?.startsWith("creveal:")) {
+        await ctrl.setCrisisReveal(el.name.slice(8), el.checked);
+        this.refreshLive();
+      } else if (el.name === "funlock") {
+        await ctrl.setFreemanUnlocked(el.checked);
+        this.refreshLive();
+      } else if (el.name?.startsWith("freveal:")) {
+        await ctrl.setFreemanReveal(el.name.slice(8), el.checked);
+        this.refreshLive();
+      } else if (el.name === "pack-file") {
+        const file = el.files?.[0];
+        if (!file) return;
+        let raw = null;
+        try {
+          raw = JSON.parse(await file.text());
+        } catch (err) {
+          this._message = t("DSL.Console.PackInvalid", { errors: String(err?.message ?? err) });
+        }
+        if (raw) {
+          const r = await ctrl.importPack(raw);
+          this._message = r.ok ? t("DSL.Console.PackOk") : t("DSL.Console.PackInvalid", { errors: r.errors.join(" ") });
+        }
+        el.value = "";
+        this.refreshLive();
       } else if (el.closest(".dsl-form")) this._setDirty(true);
     }
 
@@ -322,6 +408,28 @@ ${dims}
       const b = ev.target.closest("button");
       if (!b) return;
       const has = (c) => b.classList.contains(c);
+      if (has("dsl-c-tabbtn")) {
+        this.tab = b.dataset.pane;
+        this._message = null;
+        this.element.querySelectorAll(".dsl-c-pane").forEach((x) => (x.hidden = x.dataset.pane !== this.tab));
+        this.element.querySelectorAll(".dsl-c-tabbtn").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.pane === this.tab)));
+        return this.refreshLive();
+      }
+      if (has("dsl-publish-crisis")) {
+        const r = await ctrl.publishCrisis(time.now());
+        this._message = r.ok ? t("DSL.Console.PublishedCrisis", { rev: r.projection.rev }) : r.errors?.join(" ") ?? "";
+        return this.refreshLive();
+      }
+      if (has("dsl-publish-freeman")) {
+        const r = await ctrl.publishFreeman(time.now());
+        this._message = r.ok ? t("DSL.Console.PublishedFreeman", { rev: r.projection.rev }) : r.errors?.join(" ") ?? "";
+        return this.refreshLive();
+      }
+      if (has("dsl-pack-remove")) {
+        await ctrl.removePack();
+        this._message = t("DSL.Console.PackRemoved");
+        return this.refreshLive();
+      }
       if (has("dsl-save")) return this._save();
       if (has("dsl-apply")) return this._apply();
       if (has("dsl-cancel")) {
@@ -331,7 +439,6 @@ ${dims}
       }
       if (has("dsl-now")) return this._fillNow(b.dataset.field);
       if (has("dsl-clear")) return this._clear(b.dataset.field);
-      if (has("dsl-dsc-save")) return this._saveDsc();
       if (has("dsl-dsc-publish")) {
         const input = this.element.querySelector("[name=newSignal]");
         if (await ctrl.publishSignal(input.value)) input.value = "";
@@ -384,16 +491,6 @@ ${dims}
       onChange();
     }
 
-    async _saveDsc() {
-      const el = this.element;
-      const dsc = {};
-      for (const k of DSC_DIMENSIONS) dsc[k] = { state: el.querySelector(`[name=dsc-${k}-state]`).value, note: el.querySelector(`[name=dsc-${k}-note]`).value.trim() };
-      await ctrl.savePrivate({ dsc });
-      this._message = t("DSL.Console.DscSaved");
-      this.refreshLive();
-      onChange();
-    }
-
     async _apply() {
       if (this._dirty) {
         this._message = t("DSL.Console.SaveFirst");
@@ -421,10 +518,11 @@ ${dims}
       const prev = el.querySelector(".dsl-preview");
       if (prev) patchHTML(prev, this._previewHTML()); // keeps the preview's animations running
       set(".dsl-msg", this._message ? esc(this._message) : "");
-      set(".dsl-signals-box", this._signalsHTML());
+      const cb = el.querySelector(".dsl-crisis-body");
+      if (cb) patchHTML(cb, this._crisisHTML());
+      const fb = el.querySelector(".dsl-freeman-body");
+      if (fb) patchHTML(fb, this._freemanHTML());
       set(".dsl-canon-body", this._canonHTML());
-      const chk = el.querySelector("[name=dscEnabled]");
-      if (chk) chk.checked = ctrl.dscPublic().enabled;
     }
   };
 }

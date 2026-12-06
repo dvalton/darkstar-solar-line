@@ -20,6 +20,8 @@ export function registerSettings({ onPublic, onLocal, onProvider, MenuApp }) {
   const s = game.settings;
   s.register(MOD, "public", { scope: "world", config: false, type: Object, default: null, onChange: onPublic });
   s.register(MOD, "dscPublic", { scope: "world", config: false, type: Object, default: { enabled: false, signals: [] }, onChange: onPublic });
+  s.register(MOD, "crisisPublic", { scope: "world", config: false, type: Object, default: null, onChange: onPublic });
+  s.register(MOD, "freemanPublic", { scope: "world", config: false, type: Object, default: null, onChange: onPublic });
   s.register(MOD, "hudVisible", { name: "DSL.Settings.HudVisible.Name", hint: "DSL.Settings.HudVisible.Hint", scope: "world", config: true, type: Boolean, default: true, onChange: onPublic });
   s.register(MOD, "calendarProvider", {
     name: "DSL.Settings.Provider.Name",
@@ -85,6 +87,8 @@ export function createFoundryStore() {
   return {
     publicState: { read: () => game.settings.get(MOD, "public"), write: (v) => game.settings.set(MOD, "public", v) },
     dscPublic: { read: () => game.settings.get(MOD, "dscPublic"), write: (v) => game.settings.set(MOD, "dscPublic", v) },
+    crisisPublic: { read: () => game.settings.get(MOD, "crisisPublic"), write: (v) => game.settings.set(MOD, "crisisPublic", v) },
+    freemanPublic: { read: () => game.settings.get(MOD, "freemanPublic"), write: (v) => game.settings.set(MOD, "freemanPublic", v) },
     private: {
       read: () => (game.user?.isGM ? game.settings.get(MOD, privateKey()) : null),
       write: (v) => {

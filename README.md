@@ -4,7 +4,7 @@ A Foundry VTT v14 module (`darkstar-solar-line`) that puts an observatory strip 
 
 - **before impact:** how long until the stranglet reaches the Sun, according to what the party knows;
 - **after impact:** how much of the Sun's structure remains before the planets are ejected (a fictional premise, modelled linearly);
-- **optional:** a collapsed detail with published signals about the integrity of the Darkstar Collective (DSC).
+- **DSC Board:** a player window with two tabs — **Crisis** (the DSC's metrics, the consequences they trigger, field reports) and **Free the Freeman** (keys and breadcrumbs). Content comes from a private content pack the GM imports; nothing reaches players until the GM publishes.
 
 Knowledge is shared by the whole party. The GM has a separate private view. The two audience selectors are independent.
 
@@ -57,9 +57,15 @@ In *Forecast*, the detail panel (click or Enter on the strip) distinguishes "For
 
 *HUD visible to the party in this world* and *Hide in this scene* hide the strip from players without creating a fifth state. On first activation the party sees nothing until the first publication.
 
-### DSC integrity (optional)
+### DSC Board: Crisis and Free the Freeman
 
-Off by default. In the console you set a qualitative state and a short note for **coordination**, **operational capacity** and **legitimacy**. These are private, with no automatic average and nothing derived from the calendar. Players only see the signals you publish, in a collapsed detail behind the strip's **DSC** button. "Withdraw" stops showing a signal; it does not erase what was already seen.
+The campaign content (metric names, bands, consequence texts, keys and breadcrumbs) is **not** shipped with the module. The GM imports a private **content pack** (`.json`, format `darkstar-solar-line/content-pack`) in the console's **Crisis** tab. The pack is stored only in the GM's private storage.
+
+**Crisis tab (GM):** set each metric to an exact value; its band (Nominal / Strained / Critical / Failing) and the state of every consequence (Dormant / In effect / Escalated / Severe) follow automatically from the thresholds in the pack. Tick **Reveal mechanics** to let players read a consequence's rules; otherwise they see its name and state with **[Unknown]**. Changes are private until **Publish crisis update**; the board then shows values, bands, a trend arrow and a short history of past releases. Field reports (short text signals) are published immediately and can be withdrawn.
+
+**Free the Freeman tab (GM):** while the panel is locked, players only see *"You have heard this before somewhere..."*. Unlock it and reveal keys and breadcrumbs one by one; unrevealed items are sent only as an id and appear as **[Unknown]**. Nothing changes for players until **Publish Free the Freeman update**.
+
+Players open the board with the **DSC** button on the strip (it appears once something was released).
 
 ## 3. Canon timeline (built in)
 
@@ -118,8 +124,10 @@ The top of the console shows the active provider, the sync state and any diagnos
 | Compartment | Where | Who receives it |
 |---|---|---|
 | Public projection (minimal copy per state) | world setting `public` | everyone |
-| Published DSC signals | world setting `dscPublic` | everyone |
-| Private schedule + DSC notes | GM's `user`-scope setting `privateUser` **or** `client` setting `privateBrowser` | see below |
+| Published field reports | world setting `dscPublic` | everyone |
+| Published Crisis release | world setting `crisisPublic` | everyone |
+| Published Free the Freeman release | world setting `freemanPublic` | everyone |
+| Private schedule, content pack, exact metrics, reveal flags | GM's `user`-scope setting `privateUser` **or** `client` setting `privateBrowser` | see below |
 | GM mode, collapsed, offset, animated effects | `client` settings | the local browser only |
 | Publication draft | console memory | nobody (gone on cancel or reload) |
 
@@ -157,7 +165,7 @@ Use a **test world**, one browser for the GM and **another browser or profile** 
   - Check light and dark maps, Tab/Enter/Esc, ▴ collapse, *Strip vertical offset* and *Animated effects*.
   - With the calendar clock running, the Sun surface must keep turning and the corona pulsing.
 - **J. Late login.** Close the GM browser, advance time, and log in as a player: the last publication shows, recomputed for now, with no replayed effects.
-- **K. DSC.** Off: no DSC button. On with a private note: the player does not see the note. A published signal appears in the player's DSC detail.
+- **K. DSC Board.** Import the pack, change a metric: the player sees nothing until **Publish crisis update**. An unrevealed consequence shows [Unknown]. Free the Freeman locked shows only the teaser; unlocked shows revealed items and [Unknown] placeholders.
 
 ## 7. Foundry builds (14.370 → 14.371)
 

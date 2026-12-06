@@ -5,7 +5,6 @@
  */
 import { finite } from "./math.mjs";
 import { t } from "./i18n.mjs";
-import { DSC_DIMENSIONS } from "./projection.mjs";
 
 export function esc(s) {
   return String(s ?? "")
@@ -61,7 +60,7 @@ export function renderScene(scene, text) {
 
 /**
  * @param {object} model result of buildModel()
- * @param {object} o { id, open, collapsed, dscOpen, isGM, badges:string[], dsc:{signals:[], private?:object}|null, still:boolean }
+ * @param {object} o { id, open, collapsed, isGM, badges:string[], board:boolean, still:boolean }
  */
 export function renderStrip(model, o = {}) {
   if (!model || model.composition === "empty") return "";
@@ -84,10 +83,7 @@ export function renderStrip(model, o = {}) {
   const rows = (model.detail ?? []).map((r) => `<dt>${esc(r.label)}</dt><dd>${esc(r.value)}</dd>`).join("");
 
   const tools = [`<button type="button" class="dsl-btn dsl-collapse" aria-label="${esc(t("DSL.Hud.Collapse"))}"><span aria-hidden="true">▴</span></button>`];
-  if (o.dsc) {
-    const n = o.dsc.signals?.length ?? 0;
-    tools.push(`<button type="button" class="dsl-btn dsl-dsc-btn" aria-expanded="${o.dscOpen ? "true" : "false"}" aria-controls="${id}-dsc">DSC${n ? ` · ${n}` : ""}</button>`);
-  }
+  if (o.board) tools.push(`<button type="button" class="dsl-btn dsl-board-btn" aria-label="${esc(t("DSL.Board.Open"))}">DSC</button>`);
   if (o.isGM) tools.push(`<button type="button" class="dsl-btn dsl-console-btn" aria-label="${esc(t("DSL.Hud.OpenConsole"))}"><span aria-hidden="true">⚙</span></button>`);
 
   return `<section class="${classes.join(" ")}" aria-label="${esc(t("DSL.Hud.Region"))}">
@@ -98,23 +94,5 @@ ${renderScene(model.scene, model.sceneText)}
 </button>
 <div class="dsl-tools">${tools.join("")}</div>
 <div class="dsl-detail" id="${id}-detail"${o.open ? "" : " hidden"}><dl>${rows}</dl>${warnings}</div>
-${o.dsc ? renderDsc(o.dsc, id, o.dscOpen) : ""}
 </section>`;
-}
-
-function renderDsc(dsc, id, open) {
-  const signals = (dsc.signals ?? []).map((s) => `<li>${esc(s.text)}</li>`).join("");
-  let priv = "";
-  if (dsc.private) {
-    const rows = DSC_DIMENSIONS.map((k) => {
-      const d = dsc.private[k] ?? {};
-      return `<dt>${esc(t(`DSL.Dsc.${k}`))}</dt><dd>${esc(t(`DSL.Dsc.${d.state ?? "unknown"}`))}${d.note ? ` — ${esc(d.note)}` : ""}</dd>`;
-    }).join("");
-    priv = `<p class="dsl-dsc-sub">${esc(t("DSL.Dsc.PrivateSub"))}</p><dl>${rows}</dl>`;
-  }
-  return `<div class="dsl-dsc" id="${id}-dsc"${open ? "" : " hidden"}>
-<p class="dsl-dsc-title">${esc(t("DSL.Dsc.Title"))}</p>
-${signals ? `<ul>${signals}</ul>` : `<p class="dsl-dsc-empty">${esc(t("DSL.Dsc.Empty"))}</p>`}
-${priv}
-</div>`;
 }

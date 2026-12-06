@@ -124,7 +124,7 @@ export function createGame({ cal, active = [], worldTime = 0 } = {}) {
  * their own client storage. Records who receives each change.
  */
 export function createServer() {
-  const world = { public: null, dscPublic: { enabled: false, signals: [] } };
+  const world = { public: null, dscPublic: { enabled: false, signals: [] }, crisisPublic: null, freemanPublic: null };
   const user = {};
   const sessions = new Set();
   const worldWrites = [];
@@ -145,6 +145,8 @@ export function createServer() {
       const store = {
         publicState: { read: () => structuredClone(world.public), write: async (v) => writeWorld("public", v) },
         dscPublic: { read: () => structuredClone(world.dscPublic), write: async (v) => writeWorld("dscPublic", v) },
+        crisisPublic: { read: () => structuredClone(world.crisisPublic), write: async (v) => writeWorld("crisisPublic", v) },
+        freemanPublic: { read: () => structuredClone(world.freemanPublic), write: async (v) => writeWorld("freemanPublic", v) },
         private: {
           read: () => structuredClone(user[userId]?.private ?? null),
           write: async (v) => {

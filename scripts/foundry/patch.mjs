@@ -20,6 +20,11 @@ function sameKind(a, b) {
 function syncAttrs(a, b) {
   for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
   for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+  // Live form state lives in properties, not attributes: keep checkboxes and number fields honest.
+  if (a.tagName === "INPUT" && a !== a.ownerDocument?.activeElement) {
+    if (a.type === "checkbox" || a.type === "radio") a.checked = b.hasAttribute("checked");
+    else if (a.type === "number") a.value = b.getAttribute("value") ?? "";
+  }
 }
 
 function syncChildren(oldParent, newParent) {

@@ -12,12 +12,12 @@ import { patchHTML } from "./patch.mjs";
 const ROOT_ID = "darkstar-solar-line-hud";
 
 export class SolarLineHud {
-  constructor({ ctrl, time, openConsole }) {
+  constructor({ ctrl, time, openConsole, openBoard }) {
     this.ctrl = ctrl;
     this.time = time;
     this.openConsole = openConsole;
+    this.openBoard = openBoard;
     this.open = false;
-    this.dscOpen = false;
     this._queued = false;
     this._lastHTML = null;
   }
@@ -35,9 +35,8 @@ export class SolarLineHud {
     this.root = root;
     root.addEventListener("click", (ev) => this._click(ev));
     root.addEventListener("keydown", (ev) => {
-      if (ev.key === "Escape" && (this.open || this.dscOpen)) {
+      if (ev.key === "Escape" && this.open) {
         this.open = false;
-        this.dscOpen = false;
         this.schedule();
         ev.stopPropagation();
       }
@@ -80,12 +79,8 @@ export class SolarLineHud {
     const now = this.time.now();
     const model = buildModel(this._view(now), now, this.time.fmt());
     const isGM = !!game.user.isGM;
-    const pubDsc = this.ctrl.dscPublic();
-    let dsc = null;
-    if (pubDsc.enabled) {
-      dsc = { signals: pubDsc.signals };
-      if (isGM) dsc.private = this.ctrl.privateSchedule()?.dsc ?? null;
-    }
+    // The DSC Board button shows once anything was released to the party (always for the GM).
+    const board = isGM || !!this.ctrl.crisisPublished() || !!this.ctrl.freemanPublished() || this.ctrl.dscPublic().signals.length > 0;
     const badges = [];
     if (isGM) {
       const pub = this.ctrl.published();
@@ -95,12 +90,11 @@ export class SolarLineHud {
     const html = renderStrip(model, {
       id: "dsl-hud",
       open: this.open,
-      dscOpen: this.dscOpen,
       collapsed: game.settings.get(MOD, "collapsed"),
       still: game.settings.get(MOD, "motion") === "off",
       isGM,
       badges,
-      dsc
+      board
     });
     if (html !== this._lastHTML) {
       // Patch in place: keeps nodes (and their running animations and focus) across clock ticks.
@@ -122,10 +116,8 @@ export class SolarLineHud {
       this.schedule();
     } else if (has("dsl-collapse")) game.settings.set(MOD, "collapsed", true);
     else if (has("dsl-expand")) game.settings.set(MOD, "collapsed", false);
-    else if (has("dsl-dsc-btn")) {
-      this.dscOpen = !this.dscOpen;
-      this.schedule();
-    } else if (has("dsl-console-btn")) this.openConsole?.();
+    else if (has("dsl-board-btn")) this.openBoard?.();
+    else if (has("dsl-console-btn")) this.openConsole?.();
   }
 
   position() {

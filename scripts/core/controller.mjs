@@ -10,6 +10,7 @@
 import { isState } from "./math.mjs";
 import { buildProjection, buildPrivateView, normalizePrivate, isValidProjection, validateForState, applyCanon } from "./projection.mjs";
 import { t } from "./i18n.mjs";
+import { validatePack, buildCrisisProjection, buildFreemanProjection, isValidCrisisProjection, isValidFreemanProjection, crisisChanges, clampMetric } from "./crisis.mjs";
 
 export function normalizeDscPublic(x) {
   if (!x || typeof x !== "object") return { enabled: false, signals: [] };
@@ -118,7 +119,89 @@ export function createController({ store, isGM, makeId = () => Math.random().toS
       return r;
     },
 
-    // ---------- DSC ----------
+    // ---------- Crisis & Free the Freeman ----------
+    crisisPublished() {
+      const p = store.crisisPublic?.read();
+      return isValidCrisisProjection(p) ? p : null;
+    },
+    freemanPublished() {
+      const p = store.freemanPublic?.read();
+      return isValidFreemanProjection(p) ? p : null;
+    },
+    pack() {
+      return isGM() ? readStored().pack : null;
+    },
+    /** Imports a content pack into private storage. Returns validation errors, publishes nothing. */
+    async importPack(raw) {
+      gmOnly();
+      const r = validatePack(raw);
+      if (!r.ok) return r;
+      const cur = readStored();
+      // Keep values/reveals for ids that still exist; new metrics start at their initial value.
+      await store.private.write(normalizePrivate({ ...cur, pack: r.pack }));
+      return r;
+    },
+    async removePack() {
+      gmOnly();
+      await store.private.write(normalizePrivate({ ...readStored(), pack: null }));
+    },
+    crisisState() {
+      return isGM() ? readStored().crisis : null;
+    },
+    freemanState() {
+      return isGM() ? readStored().freeman : null;
+    },
+    async setMetric(id, value) {
+      gmOnly();
+      const p = readStored();
+      const m = p.pack?.crisis.metrics.find((x) => x.id === id);
+      if (!m) return;
+      await store.private.write(normalizePrivate({ ...p, crisis: { ...p.crisis, values: { ...p.crisis.values, [id]: clampMetric(m, Number(value)) } } }));
+    },
+    async setCrisisReveal(id, on) {
+      gmOnly();
+      const p = readStored();
+      await store.private.write(normalizePrivate({ ...p, crisis: { ...p.crisis, reveal: { ...p.crisis.reveal, [id]: !!on } } }));
+    },
+    async setFreemanUnlocked(on) {
+      gmOnly();
+      const p = readStored();
+      await store.private.write(normalizePrivate({ ...p, freeman: { ...p.freeman, unlocked: !!on } }));
+    },
+    async setFreemanReveal(id, on) {
+      gmOnly();
+      const p = readStored();
+      await store.private.write(normalizePrivate({ ...p, freeman: { ...p.freeman, reveal: { ...p.freeman.reveal, [id]: !!on } } }));
+    },
+    crisisPending() {
+      const p = isGM() ? readStored() : null;
+      return p?.pack ? crisisChanges(p.pack, p.crisis, this.crisisPublished()) : [];
+    },
+    previewCrisis(now) {
+      const p = isGM() ? readStored() : null;
+      return p?.pack ? buildCrisisProjection(p.pack, p.crisis, { now, previous: this.crisisPublished() }) : null;
+    },
+    previewFreeman(now) {
+      const p = isGM() ? readStored() : null;
+      return p?.pack ? buildFreemanProjection(p.pack, p.freeman, { now, previous: this.freemanPublished() }) : null;
+    },
+    /** The only paths that publish Crisis / Free the Freeman to the party. */
+    async publishCrisis(now) {
+      gmOnly();
+      const proj = this.previewCrisis(now);
+      if (!proj) return { ok: false };
+      await store.crisisPublic.write(proj);
+      return { ok: true, projection: proj };
+    },
+    async publishFreeman(now) {
+      gmOnly();
+      const proj = this.previewFreeman(now);
+      if (!proj) return { ok: false };
+      await store.freemanPublic.write(proj);
+      return { ok: true, projection: proj };
+    },
+
+    // ---------- DSC field reports ----------
     async setDscEnabled(enabled) {
       gmOnly();
       await store.dscPublic.write({ ...this.dscPublic(), enabled: !!enabled });

@@ -2,6 +2,7 @@
  * Smoke tests of the HUD and the console in a simulated DOM (jsdom) with minimal game/canvas/
  * ApplicationV2 doubles. They catch runtime and flow errors; they do NOT replace a real Foundry run.
  */
+import { samplePack } from "./sample-pack.mjs";
 import "./setup.mjs";
 import { test, describe, before } from "node:test";
 import assert from "node:assert/strict";
@@ -219,25 +220,58 @@ describe("GM console in a simulated DOM", () => {
     assert.ok(p.impact > p.origin && p.ejection > p.impact);
   });
 
-  test("DSC in the console: enable, save private note, publish signal", async () => {
+  test("Crisis and Freeman tabs: import pack, set metric, reveal, publish", async () => {
     const { srv, time } = prepare({ gm: true });
     const gm = srv.session("gm", { gm: true });
+    const pl = srv.session("p", { gm: false });
     const app = new (createConsoleClass({ ctrl: gm.ctrl, time, onChange: () => {} }))();
     await app.render();
     const el = app.element;
-    const chk = el.querySelector("[name=dscEnabled]");
-    chk.checked = true;
-    chk.dispatchEvent(new window.Event("change", { bubbles: true }));
+    el.querySelector('.dsl-c-tabbtn[data-pane="crisis"]').click();
     await tick();
-    assert.equal(srv.world.dscPublic.enabled, true);
-    el.querySelector("[name=dsc-legitimacy-note]").value = "Council divided";
-    el.querySelector(".dsl-dsc-save").click();
+    assert.equal(el.querySelector('.dsl-c-pane[data-pane="crisis"]').hidden, false);
+    assert.equal(el.querySelector('.dsl-c-pane[data-pane="solar"]').hidden, true);
+    assert.match(el.querySelector(".dsl-crisis-body").textContent, /No content pack loaded/);
+    await gm.ctrl.importPack(samplePack());
+    app.refreshLive();
+    const input = el.querySelector('[name="metric:morale"]');
+    input.value = "30";
+    input.dispatchEvent(new window.Event("change", { bubbles: true }));
     await tick();
-    assert.equal(gm.ctrl.privateSchedule().dsc.legitimacy.note, "Council divided");
-    assert.ok(!JSON.stringify(srv.world).includes("Council divided"));
+    assert.equal(gm.ctrl.crisisState().values.morale, 30);
+    assert.match(el.querySelector(".dsl-crisis-body").textContent, /Unpublished changes/);
+    assert.equal(srv.world.crisisPublic, null, "nothing leaves before Publish");
+    el.querySelector(".dsl-publish-crisis").click();
+    await tick();
+    assert.equal(pl.ctrl.crisisPublished().metrics.find((m) => m.id === "morale").value, 30);
+    assert.ok(!JSON.stringify(srv.world).includes("SAMPLE-GM-NOTE"));
+    assert.ok(!JSON.stringify(srv.world).includes("SAMPLE-HIDDEN-TEXT"), "unrevealed consequence text stays private");
+    const rv = el.querySelector('[name="creveal:low-morale"]');
+    rv.checked = true;
+    rv.dispatchEvent(new window.Event("change", { bubbles: true }));
+    await tick();
+    el.querySelector(".dsl-publish-crisis").click();
+    await tick();
+    assert.ok(JSON.stringify(srv.world.crisisPublic).includes("SAMPLE-HIDDEN-TEXT"));
     el.querySelector("[name=newSignal]").value = "The dock crew awaits second authorisation";
     el.querySelector(".dsl-dsc-publish").click();
     await tick();
     assert.equal(srv.world.dscPublic.signals.length, 1);
+    // Freeman
+    el.querySelector('.dsl-c-tabbtn[data-pane="freeman"]').click();
+    await tick();
+    el.querySelector(".dsl-publish-freeman").click();
+    await tick();
+    assert.deepEqual(Object.keys(srv.world.freemanPublic).sort(), ["publishedAt", "rev", "teaser", "unlocked", "v"]);
+    const un = el.querySelector("[name=funlock]");
+    un.checked = true;
+    un.dispatchEvent(new window.Event("change", { bubbles: true }));
+    await tick();
+    el.querySelector(".dsl-publish-freeman").click();
+    await tick();
+    const fp = srv.world.freemanPublic;
+    assert.equal(fp.unlocked, true);
+    assert.ok(fp.keys.every((k) => k.revealed === false && !("name" in k)));
   });
+
 });

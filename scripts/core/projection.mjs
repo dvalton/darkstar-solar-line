@@ -6,6 +6,7 @@
  */
 import { STATES, isState, finite } from "./math.mjs";
 import { t } from "./i18n.mjs";
+import { validatePack, normalizeCrisisState, normalizeFreemanState, emptyCrisisState, emptyFreemanState } from "./crisis.mjs";
 
 export const PUBLIC_VERSION = 1;
 export const FIELDS = Object.freeze(["origin", "windowStart", "windowEnd", "impact", "ejection", "ejectionDuration"]);
@@ -25,6 +26,9 @@ export function emptyPrivate() {
     showMilestones: true,
     canonAnchor: null, // non-Gregorian calendars only: world instant that stands for the launch
     dsc: emptyDsc(),
+    pack: null, // private content pack (Crisis + Free the Freeman), imported by the GM
+    crisis: emptyCrisisState(),
+    freeman: emptyFreemanState(),
     canary: null
   };
 }
@@ -54,7 +58,10 @@ export function normalizePrivate(p) {
     showMilestones: p.showMilestones !== false,
     canonAnchor: num(p.canonAnchor),
     canary: typeof p.canary === "string" ? p.canary : null,
-    dsc: emptyDsc()
+    dsc: emptyDsc(),
+    pack: p.pack ? validatePack(p.pack).pack : null,
+    crisis: normalizeCrisisState(p.crisis),
+    freeman: normalizeFreemanState(p.freeman)
   };
   if (p.dsc && typeof p.dsc === "object") {
     for (const k of DSC_DIMENSIONS) {
