@@ -1,98 +1,221 @@
 /**
- * DSC Board — pure HTML rendering of what the party has received (published projections only).
- * Tabs: Crisis (metrics, consequences, field reports) and Free the Freeman.
+ * Player dashboards — pure HTML. They render published projections only.
+ *   renderCrisisBoard: what the characters perceive of the Collective's state.
+ *   renderFreemanBoard: the Free the Freeman tracker (locked: blurred decoy + teaser).
+ * Animations use transform/opacity only; every visual is decorative (aria-hidden) and the
+ * same facts are present as text for assistive technology.
  */
 import { finite } from "./math.mjs";
 import { esc } from "./render.mjs";
 import { t } from "./i18n.mjs";
 
 const TONES = ["good", "warn", "bad", "worst"];
-const tone = (i, n) => TONES.at(Math.min(TONES.length - 1, Math.round((i / Math.max(1, n - 1)) * (TONES.length - 1)))) ?? "good";
-const fmt = (v, unit) => `${Number.isInteger(v) ? v : v.toFixed(1)}${unit === "%" ? "%" : ""}`;
+const tone = (i, n) => TONES.at(Math.min(3, Math.round((i / Math.max(1, n - 1)) * 3))) ?? "good";
+const fmt = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+const frac = (m, v = m.value) => Math.max(0, Math.min(1, (v - m.min) / (m.max - m.min || 1)));
+/** 1 = healthy, 0 = worst, whichever direction the metric runs. */
+const health = (m) => (m.better === "low" ? 1 - frac(m) : frac(m));
+const r1 = (x) => Math.round(x * 10) / 10;
+
+/* ------------------------------------------------------------------ shared bits */
 
 function sparkline(values, m) {
   const pts = values.filter(finite);
-  if (pts.length < 2) return "";
-  const w = 120;
-  const h = 26;
-  const span = m.max - m.min || 1;
-  const xy = pts.map((v, i) => `${((i / (pts.length - 1)) * w).toFixed(1)},${(h - 2 - ((v - m.min) / span) * (h - 4)).toFixed(1)}`);
-  return `<svg class="dsl-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true" focusable="false"><polyline points="${xy.join(" ")}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
+  if (pts.length < 2) return `<div class="dsl-spark dsl-spark--flat" aria-hidden="true"><span></span></div>`;
+  const w = 160;
+  const h = 34;
+  const xy = pts.map((v, i) => [r1((i / (pts.length - 1)) * w), r1(h - 3 - frac(m, v) * (h - 6))]);
+  const line = xy.map((p) => p.join(",")).join(" ");
+  const [lx, ly] = xy.at(-1);
+  return `<svg class="dsl-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+<polygon class="dsl-spark-area" points="0,${h} ${line} ${w},${h}"/>
+<polyline class="dsl-spark-line" points="${line}" vector-effect="non-scaling-stroke"/>
+<circle class="dsl-spark-dot" cx="${lx}" cy="${ly}" r="2.6"/></svg>`;
+}
+
+function trendChip(m, hist) {
+  const prev = hist.length > 1 ? hist.at(-2) : null;
+  if (!finite(prev) || prev === m.value) return `<span class="dsl-trend dsl-trend--flat">${esc(t("DSL.Board.Steady"))}</span>`;
+  const up = m.value > prev;
+  const worse = m.better === "low" ? up : !up;
+  return `<span class="dsl-trend dsl-trend--${worse ? "worse" : "better"}">${up ? "▲" : "▼"} ${esc(fmt(Math.abs(m.value - prev)))}</span>`;
+}
+
+/** Redaction bars: fixed widths, independent of the hidden text. */
+const redacted = (n = 3) =>
+  `<span class="dsl-redact" aria-hidden="true">${[78, 92, 54, 70].slice(0, n).map((w) => `<i style="--w:${w}%"></i>`).join("")}</span>`;
+
+/* ------------------------------------------------------------------ metric visuals */
+
+/** Semicircle gauge: coloured arc from healthy to failing, needle swings in. */
+function gauge(m) {
+  const N = 18;
+  const seg = [];
+  for (let i = 0; i < N; i++) {
+    const a0 = Math.PI * (1 - i / N);
+    const a1 = Math.PI * (1 - (i + 1) / N) + 0.02;
+    const p = (a, r) => `${r1(60 + r * Math.cos(a))},${r1(58 - r * Math.sin(a))}`;
+    // position along the arc → health at that value
+    const h = m.better === "low" ? 1 - (i + 0.5) / N : (i + 0.5) / N;
+    const cls = h > 0.66 ? "good" : h > 0.4 ? "warn" : h > 0.2 ? "bad" : "worst";
+    seg.push(`<path class="dsl-arc dsl-arc--${cls}" d="M${p(a0, 50)} A50 50 0 0 1 ${p(a1, 50)} L${p(a1, 40)} A40 40 0 0 0 ${p(a0, 40)}Z"/>`);
+  }
+  const deg = r1(frac(m) * 180);
+  return `<svg class="dsl-gauge" viewBox="0 0 120 66" aria-hidden="true" focusable="false">${seg.join("")}
+<g class="dsl-needle" style="--a:${deg}deg"><path d="M14,58 L60,55.6 L60,60.4Z"/></g><circle class="dsl-hub" cx="60" cy="58" r="4.5"/></svg>`;
+}
+
+/** Countdown digits for metrics measured in days. */
+function countdown(m) {
+  const digits = String(Math.round(m.value)).padStart(2, "0").split("");
+  return `<div class="dsl-count" aria-hidden="true">${digits.map((d, i) => `<span class="dsl-digit" style="--i:${i}">${d}</span>`).join("")}<span class="dsl-count-unit">${esc(m.unit)}</span></div>
+<div class="dsl-runway" aria-hidden="true"><span style="--v:${frac(m).toFixed(3)}"></span></div>`;
+}
+
+/** Pip matrix for counts (names, reviews…): lit pips share of the scale. */
+function pips(m) {
+  const N = 30;
+  const lit = Math.round(frac(m) * N) || (m.value > m.min ? 1 : 0);
+  return `<div class="dsl-pips" aria-hidden="true">${Array.from({ length: N }, (_, i) => `<i class="${i < lit ? "on" : ""}" style="--i:${i}"></i>`).join("")}</div>`;
 }
 
 function metricCard(m, history) {
   const hist = history?.[m.id] ?? [m.value];
-  const prev = hist.length > 1 ? hist.at(-2) : null;
-  let trend = "";
-  if (finite(prev) && prev !== m.value) {
-    const up = m.value > prev;
-    const worse = m.better === "low" ? up : !up;
-    trend = `<span class="dsl-trend dsl-trend--${worse ? "worse" : "better"}">${up ? "▲" : "▼"} ${esc(fmt(Math.abs(m.value - prev), m.unit))}</span>`;
-  }
-  const fill = Math.max(0, Math.min(1, (m.value - m.min) / (m.max - m.min || 1)));
+  const kind = m.unit === "%" ? "gauge" : m.unit === "days" ? "count" : "pips";
   const tn = tone(m.bandIndex, m.bandCount);
-  return `<article class="dsl-metric dsl-tone--${tn}">
-<header><span class="dsl-metric-name">${esc(m.name)}</span><span class="dsl-band">${esc(m.band)}</span></header>
-<div class="dsl-metric-value"><strong>${esc(fmt(m.value, m.unit))}</strong>${m.unit && m.unit !== "%" ? ` <span class="dsl-unit">${esc(m.unit)}</span>` : ""}${trend}</div>
-<div class="dsl-meter" aria-hidden="true"><span style="--v:${fill.toFixed(3)}"></span></div>
-${sparkline(hist, m)}
+  const value =
+    kind === "gauge"
+      ? `<div class="dsl-gauge-wrap">${gauge(m)}<strong class="dsl-gauge-value">${esc(fmt(m.value))}<small>%</small></strong></div>`
+      : kind === "count"
+        ? countdown(m)
+        : `<div class="dsl-big"><strong>${esc(fmt(m.value))}</strong> <small>${esc(m.unit)}</small></div>${pips(m)}`;
+  return `<article class="dsl-metric dsl-metric--${kind} dsl-tone--${tn}" aria-label="${esc(`${m.name}: ${fmt(m.value)}${m.unit === "%" ? "%" : ` ${m.unit}`} — ${m.band}`)}">
+<header><span class="dsl-metric-name">${esc(m.name)}</span><span class="dsl-band"><i class="dsl-led" aria-hidden="true"></i>${esc(m.band)}</span></header>
+${value}
+<footer>${sparkline(hist, m)}${trendChip(m, hist)}</footer>
 ${m.description ? `<p class="dsl-metric-desc">${esc(m.description)}</p>` : ""}
 </article>`;
 }
 
-function consequenceRow(c) {
-  const tn = c.level === 0 ? "idle" : tone(c.level, c.maxLevel + 1);
+/* ------------------------------------------------------------------ crisis */
+
+function integrityRing(score, tn) {
+  const N = 48;
+  const lit = Math.round(score * N);
+  const ticks = Array.from({ length: N }, (_, i) => `<i class="${i < lit ? "on" : ""}" style="--r:${r1((i / N) * 360)}deg;--i:${i}"></i>`).join("");
+  return `<div class="dsl-ring dsl-tone--${tn}" aria-hidden="true">${ticks}<div class="dsl-ring-core"><strong>${Math.round(score * 100)}</strong><small>%</small></div><span class="dsl-ring-sweep"></span></div>`;
+}
+
+function consequenceTile(c) {
+  const active = c.level > 0;
+  const tn = active ? tone(c.level, c.maxLevel + 1) : "idle";
+  const pipsHTML = Array.from({ length: c.maxLevel }, (_, i) => `<i class="${i < c.level ? "on" : ""}"></i>`).join("");
   let body;
-  if (!c.revealed) body = `<p class="dsl-unknown">${esc(t("DSL.Board.Unknown"))}</p>`;
+  if (!c.revealed) body = `<div class="dsl-classified">${redacted(3)}<span class="dsl-stamp">${esc(t("DSL.Board.Unknown"))}</span></div>`;
   else {
     body = `<ol class="dsl-levels">${(c.levels ?? [])
-      .map((l, i) => `<li class="${i + 1 === c.level ? "dsl-current" : ""}"><span class="dsl-level-name">${esc(l.name)}</span> ${esc(l.text)}</li>`)
+      .map((l, i) => `<li class="${i + 1 === c.level ? "dsl-current" : i + 1 < c.level ? "dsl-past" : ""}"><span class="dsl-level-name">${esc(l.name)}</span> ${esc(l.text)}</li>`)
       .join("")}</ol>`;
   }
-  return `<li class="dsl-consequence dsl-tone--${tn}"><div class="dsl-cq-head"><span class="dsl-cq-name">${esc(c.name)}</span><span class="dsl-state">${esc(c.state)}</span></div>${body}</li>`;
+  return `<li class="dsl-threat dsl-tone--${tn}${active ? " dsl-active" : ""}">
+<div class="dsl-threat-head"><span class="dsl-threat-sys">${esc(c.system)}</span><span class="dsl-threat-pips" aria-hidden="true">${pipsHTML}</span></div>
+<div class="dsl-threat-name">${esc(c.name)}</div>
+<div class="dsl-state">${esc(c.state)}</div>
+${body}</li>`;
 }
 
-export function renderCrisis(crisis, reports = []) {
-  const rep = reports.length
-    ? `<section class="dsl-reports"><h3>${esc(t("DSL.Board.FieldReports"))}</h3><ul>${reports.map((r) => `<li>${esc(r.text)}</li>`).join("")}</ul></section>`
-    : "";
-  if (!crisis) return `${rep}<p class="dsl-empty">${esc(t("DSL.Board.NothingYet"))}</p>`;
-  const groups = new Map();
-  for (const c of crisis.consequences) groups.set(c.system, [...(groups.get(c.system) ?? []), c]);
-  const active = crisis.consequences.filter((c) => c.level > 0).length;
-  return `${rep}
-<section class="dsl-metrics" aria-label="${esc(t("DSL.Board.Metrics"))}">${crisis.metrics.map((m) => metricCard(m, crisis.history)).join("")}</section>
-<section class="dsl-consequences"><h3>${esc(t("DSL.Board.Consequences", { active, total: crisis.consequences.length }))}</h3>
-${[...groups.entries()].map(([sys, list]) => `<h4>${esc(sys)}</h4><ul>${list.map(consequenceRow).join("")}</ul>`).join("")}
-</section>`;
+function ticker(reports) {
+  if (!reports.length) return "";
+  const items = reports.map((r) => `<span class="dsl-tick-item">${esc(r.text)}</span>`).join("");
+  return `<section class="dsl-ticker" aria-label="${esc(t("DSL.Board.FieldReports"))}"><span class="dsl-ticker-tag">${esc(t("DSL.Board.FieldReports"))}</span>
+<div class="dsl-ticker-view"><div class="dsl-ticker-track" style="--n:${reports.length}"><div>${items}</div><div aria-hidden="true">${items}</div></div></div></section>`;
 }
 
-export function renderFreeman(freeman) {
-  if (!freeman || !freeman.unlocked) {
-    return `<div class="dsl-locked"><p>${esc(freeman?.teaser ?? "You have heard this before somewhere...")}</p></div>`;
+export function renderCrisisBoard({ crisis = null, reports = [] } = {}) {
+  if (!crisis) {
+    return `<div class="dsl-board dsl-board--crisis"><div class="dsl-nofeed"><span class="dsl-nofeed-radar" aria-hidden="true"></span><p>${esc(t("DSL.Board.NoFeed"))}</p></div>${ticker(reports)}</div>`;
   }
-  const card = (x, kind) =>
-    x.revealed
-      ? `<li class="dsl-fm dsl-fm--${kind}"><span class="dsl-fm-name">${esc(x.name)}</span>${x.location ? `<span class="dsl-fm-loc">${esc(x.location)}</span>` : ""}<p>${esc(x.text)}</p></li>`
-      : `<li class="dsl-fm dsl-fm--${kind} dsl-fm--unknown"><span class="dsl-fm-name">${esc(t("DSL.Board.Unknown"))}</span></li>`;
-  const found = (list) => list.filter((x) => x.revealed).length;
-  return `<section class="dsl-fm-keys"><h3>${esc(t("DSL.Board.Keys", { n: found(freeman.keys), total: freeman.keys.length }))}</h3><ul>${freeman.keys.map((k) => card(k, "key")).join("")}</ul></section>
-<section class="dsl-fm-crumbs"><h3>${esc(t("DSL.Board.Crumbs", { n: found(freeman.crumbs), total: freeman.crumbs.length }))}</h3><ul>${freeman.crumbs.map((b) => card(b, "crumb")).join("")}</ul></section>`;
+  const ms = crisis.metrics;
+  const score = ms.length ? ms.reduce((a, m) => a + health(m), 0) / ms.length : 1;
+  const worst = ms.reduce((w, m) => (!w || m.bandIndex / Math.max(1, m.bandCount - 1) > w.bandIndex / Math.max(1, w.bandCount - 1) ? m : w), null);
+  const wt = worst ? tone(worst.bandIndex, worst.bandCount) : "good";
+  const active = crisis.consequences.filter((c) => c.level > 0);
+  const status = worst && worst.bandIndex > 0 ? worst.band : t("DSL.Board.AllNormal");
+  const ordered = [...crisis.consequences].sort((a, b) => b.level / (b.maxLevel || 1) - a.level / (a.maxLevel || 1));
+  return `<div class="dsl-board dsl-board--crisis">
+<header class="dsl-hero dsl-tone--${wt}">
+${integrityRing(score, wt)}
+<div class="dsl-hero-text">
+<span class="dsl-eyebrow">${esc(t("DSL.Board.Integrity"))}</span>
+<h2 class="dsl-status"><i class="dsl-led" aria-hidden="true"></i>${esc(status)}</h2>
+<p class="dsl-hero-sub">${esc(t("DSL.Board.ActiveCount", { active: active.length, total: crisis.consequences.length }))}</p>
+<div class="dsl-hero-bars" aria-hidden="true">${ms.map((m) => `<span class="dsl-tone--${tone(m.bandIndex, m.bandCount)}" style="--v:${health(m).toFixed(3)}"><i></i></span>`).join("")}</div>
+</div>
+<span class="dsl-hero-scan" aria-hidden="true"></span>
+</header>
+${ticker(reports)}
+<section class="dsl-metrics" aria-label="${esc(t("DSL.Board.Metrics"))}">${ms.map((m) => metricCard(m, crisis.history)).join("")}</section>
+<section class="dsl-threats"><h3>${esc(t("DSL.Board.Consequences", { active: active.length, total: crisis.consequences.length }))}</h3>
+<ul>${ordered.map(consequenceTile).join("")}</ul></section>
+</div>`;
 }
 
-/**
- * @param {{crisis:object|null, freeman:object|null, reports:Array, tab:"crisis"|"freeman", date?:(t:number)=>string}} o
- */
-export function renderBoard(o) {
-  const tab = o.tab === "freeman" ? "freeman" : "crisis";
-  const stamp = tab === "crisis" ? o.crisis?.publishedAt : o.freeman?.publishedAt;
-  const when = finite(stamp) && o.date ? `<span class="dsl-board-stamp">${esc(t("DSL.Board.Updated", { date: o.date(stamp) }))}</span>` : "";
-  return `<div class="dsl-board">
-<nav class="dsl-board-tabs" role="tablist">
-<button type="button" role="tab" class="dsl-board-tab" data-tab="crisis" aria-selected="${tab === "crisis"}">${esc(t("DSL.Board.Crisis"))}</button>
-<button type="button" role="tab" class="dsl-board-tab" data-tab="freeman" aria-selected="${tab === "freeman"}">${esc(t("DSL.Board.Freeman"))}</button>
-${when}
-</nav>
-<div class="dsl-board-body" role="tabpanel">${tab === "crisis" ? renderCrisis(o.crisis, o.reports ?? []) : renderFreeman(o.freeman)}</div>
+/* ------------------------------------------------------------------ Free the Freeman */
+
+function coreDiagram(keys) {
+  const n = keys.length || 1;
+  const nodes = keys
+    .map((k, i) => `<span class="dsl-node${k.revealed ? " on" : ""}" style="--r:${r1((i / n) * 360 - 90)}deg;--i:${i}"><b>${k.revealed ? "◆" : "◇"}</b></span>`)
+    .join("");
+  return `<div class="dsl-core" aria-hidden="true">
+<span class="dsl-orbit dsl-orbit--a"></span><span class="dsl-orbit dsl-orbit--b"></span><span class="dsl-orbit dsl-orbit--c"></span>
+<span class="dsl-core-glow"></span><span class="dsl-core-orb"></span>${nodes}</div>`;
+}
+
+function meter(n, total) {
+  return `<span class="dsl-seg" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i class="${i < n ? "on" : ""}" style="--i:${i}"></i>`).join("")}</span>`;
+}
+
+function freemanBody(f) {
+  const found = (list) => list.filter((x) => x.revealed).length;
+  const kN = found(f.keys);
+  const cN = found(f.crumbs);
+  const key = (k, i) =>
+    k.revealed
+      ? `<li class="dsl-key on" style="--i:${i}"><span class="dsl-key-glyph" aria-hidden="true">◆</span><div><span class="dsl-fm-name">${esc(k.name)}</span>${k.location ? `<span class="dsl-fm-loc">${esc(k.location)}</span>` : ""}<p>${esc(k.text)}</p></div></li>`
+      : `<li class="dsl-key" style="--i:${i}"><span class="dsl-key-glyph" aria-hidden="true">◇</span><div><span class="dsl-fm-name dsl-unknown">${esc(t("DSL.Board.Unknown"))}</span>${redacted(2)}</div></li>`;
+  const crumb = (b, i) =>
+    b.revealed
+      ? `<li class="dsl-crumb on" style="--i:${i}"><span class="dsl-crumb-node" aria-hidden="true"></span><div class="dsl-crumb-card"><span class="dsl-fm-name">${esc(b.name)}</span>${b.location ? `<span class="dsl-fm-loc">${esc(b.location)}</span>` : ""}<p>${esc(b.text)}</p></div></li>`
+      : `<li class="dsl-crumb" style="--i:${i}"><span class="dsl-crumb-node" aria-hidden="true"></span><div class="dsl-crumb-card"><span class="dsl-fm-name dsl-unknown">${esc(t("DSL.Board.Unknown"))}</span>${redacted(1)}</div></li>`;
+  return `<header class="dsl-fm-hero">
+${coreDiagram(f.keys)}
+<div class="dsl-fm-hero-text">
+<span class="dsl-eyebrow">${esc(t("DSL.Board.Containment"))}</span>
+<h2>${esc(t("DSL.Board.FreemanTitle"))}</h2>
+<div class="dsl-fm-stat"><span>${esc(t("DSL.Board.Keys", { n: kN, total: f.keys.length }))}</span>${meter(kN, f.keys.length)}</div>
+<div class="dsl-fm-stat"><span>${esc(t("DSL.Board.Crumbs", { n: cN, total: f.crumbs.length }))}</span>${meter(cN, f.crumbs.length)}</div>
+</div></header>
+<section class="dsl-fm-keys"><h3>${esc(t("DSL.Board.KeysHead"))}</h3><ul>${f.keys.map(key).join("")}</ul></section>
+<section class="dsl-fm-trail"><h3>${esc(t("DSL.Board.CrumbsHead"))}</h3><ol>${f.crumbs.map(crumb).join("")}</ol></section>`;
+}
+
+/** Decoy shown blurred behind the locked state. Built locally, from nothing in the pack. */
+function decoy() {
+  const unknown = (id) => ({ id, revealed: false });
+  return freemanBody({
+    keys: Array.from({ length: 6 }, (_, i) => unknown(`d${i}`)),
+    crumbs: Array.from({ length: 6 }, (_, i) => unknown(`c${i}`))
+  });
+}
+
+export function renderFreemanBoard({ freeman = null } = {}) {
+  if (!freeman || !freeman.unlocked) {
+    const teaser = freeman?.teaser ?? t("DSL.Board.Teaser");
+    return `<div class="dsl-board dsl-board--freeman dsl-fm-locked">
+<div class="dsl-fm-decoy" aria-hidden="true" inert>${decoy()}</div>
+<div class="dsl-fm-veil"><span class="dsl-veil-noise" aria-hidden="true"></span><div class="dsl-veil-box"><span class="dsl-veil-lock" aria-hidden="true"></span><p class="dsl-veil-text">${esc(teaser)}</p></div></div>
 </div>`;
+  }
+  return `<div class="dsl-board dsl-board--freeman">${freemanBody(freeman)}</div>`;
 }

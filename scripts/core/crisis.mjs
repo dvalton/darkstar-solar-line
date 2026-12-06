@@ -8,7 +8,7 @@
 import { finite } from "./math.mjs";
 
 export const PACK_FORMAT = "darkstar-solar-line/content-pack";
-export const LEVEL_NAMES = Object.freeze(["Dormant", "In effect", "Escalated", "Severe"]);
+export const LEVEL_NAMES = Object.freeze(["Not occurring", "In effect", "Escalated", "Severe"]);
 const OPS = { "<": (a, b) => a < b, "<=": (a, b) => a <= b, ">": (a, b) => a > b, ">=": (a, b) => a >= b };
 const str = (v, max = 2000) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const slug = (v) => typeof v === "string" && /^[a-z0-9][a-z0-9-]{0,63}$/.test(v);
@@ -174,7 +174,9 @@ export function buildCrisisProjection(pack, state, { now = null, previous = null
   const prevHist = previous?.history ?? {};
   const history = {};
   const metrics = view.metrics.map((m) => {
-    history[m.id] = [...(Array.isArray(prevHist[m.id]) ? prevHist[m.id] : []), m.value].slice(-HISTORY);
+    // History records changes only: re-syncing the same value (e.g. after a reveal) adds nothing.
+    const h = Array.isArray(prevHist[m.id]) ? prevHist[m.id] : [];
+    history[m.id] = (h.at(-1) === m.value ? h : [...h, m.value]).slice(-HISTORY);
     return { id: m.id, name: m.name, unit: m.unit, min: m.min, max: m.max, better: m.better, description: m.description, value: m.value, band: m.band.name, bandIndex: m.band.index, bandCount: m.bands.length };
   });
   const consequences = view.consequences.map((c) => {

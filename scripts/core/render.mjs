@@ -60,7 +60,7 @@ export function renderScene(scene, text) {
 
 /**
  * @param {object} model result of buildModel()
- * @param {object} o { id, open, collapsed, isGM, badges:string[], board:boolean, still:boolean }
+ * @param {object} o { id, open, collapsed, isGM, badges:string[], crisis:boolean, freeman:boolean, still:boolean }
  */
 export function renderStrip(model, o = {}) {
   if (!model || model.composition === "empty") return "";
@@ -83,7 +83,8 @@ export function renderStrip(model, o = {}) {
   const rows = (model.detail ?? []).map((r) => `<dt>${esc(r.label)}</dt><dd>${esc(r.value)}</dd>`).join("");
 
   const tools = [`<button type="button" class="dsl-btn dsl-collapse" aria-label="${esc(t("DSL.Hud.Collapse"))}"><span aria-hidden="true">▴</span></button>`];
-  if (o.board) tools.push(`<button type="button" class="dsl-btn dsl-board-btn" aria-label="${esc(t("DSL.Board.Open"))}">DSC</button>`);
+  if (o.crisis) tools.push(`<button type="button" class="dsl-btn dsl-crisis-btn" aria-label="${esc(t("DSL.Board.OpenCrisis"))}">Crisis</button>`);
+  if (o.freeman) tools.push(`<button type="button" class="dsl-btn dsl-freeman-btn" aria-label="${esc(t("DSL.Board.OpenFreeman"))}">Freeman</button>`);
   if (o.isGM) tools.push(`<button type="button" class="dsl-btn dsl-console-btn" aria-label="${esc(t("DSL.Hud.OpenConsole"))}"><span aria-hidden="true">⚙</span></button>`);
 
   return `<section class="${classes.join(" ")}" aria-label="${esc(t("DSL.Hud.Region"))}">

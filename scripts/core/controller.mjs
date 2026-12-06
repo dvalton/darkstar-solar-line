@@ -26,7 +26,7 @@ export function normalizeDscPublic(x) {
  * @param {object} o
  * @param {(stored:object)=>object|null} [o.canon] canon instants for a stored schedule (see core/canon.mjs canonInstants)
  */
-export function createController({ store, isGM, makeId = () => Math.random().toString(36).slice(2, 10), canon = () => null }) {
+export function createController({ store, isGM, makeId = () => Math.random().toString(36).slice(2, 10), canon = () => null, clock = () => null }) {
   let draft = null; // { state } — memory only
   const gmOnly = () => {
     if (!isGM()) throw new Error(t("DSL.Error.GmOnly"));
@@ -139,11 +139,15 @@ export function createController({ store, isGM, makeId = () => Math.random().toS
       const cur = readStored();
       // Keep values/reveals for ids that still exist; new metrics start at their initial value.
       await store.private.write(normalizePrivate({ ...cur, pack: r.pack }));
+      await this.syncCrisis();
+      await this.syncFreeman();
       return r;
     },
     async removePack() {
       gmOnly();
       await store.private.write(normalizePrivate({ ...readStored(), pack: null }));
+      if (this.crisisPublished()) await store.crisisPublic.write(null);
+      if (this.freemanPublished()) await store.freemanPublic.write(null);
     },
     crisisState() {
       return isGM() ? readStored().crisis : null;
@@ -157,21 +161,25 @@ export function createController({ store, isGM, makeId = () => Math.random().toS
       const m = p.pack?.crisis.metrics.find((x) => x.id === id);
       if (!m) return;
       await store.private.write(normalizePrivate({ ...p, crisis: { ...p.crisis, values: { ...p.crisis.values, [id]: clampMetric(m, Number(value)) } } }));
+      await this.syncCrisis();
     },
     async setCrisisReveal(id, on) {
       gmOnly();
       const p = readStored();
       await store.private.write(normalizePrivate({ ...p, crisis: { ...p.crisis, reveal: { ...p.crisis.reveal, [id]: !!on } } }));
+      await this.syncCrisis();
     },
     async setFreemanUnlocked(on) {
       gmOnly();
       const p = readStored();
       await store.private.write(normalizePrivate({ ...p, freeman: { ...p.freeman, unlocked: !!on } }));
+      await this.syncFreeman();
     },
     async setFreemanReveal(id, on) {
       gmOnly();
       const p = readStored();
       await store.private.write(normalizePrivate({ ...p, freeman: { ...p.freeman, reveal: { ...p.freeman.reveal, [id]: !!on } } }));
+      await this.syncFreeman();
     },
     crisisPending() {
       const p = isGM() ? readStored() : null;
@@ -185,20 +193,35 @@ export function createController({ store, isGM, makeId = () => Math.random().toS
       const p = isGM() ? readStored() : null;
       return p?.pack ? buildFreemanProjection(p.pack, p.freeman, { now, previous: this.freemanPublished() }) : null;
     },
-    /** The only paths that publish Crisis / Free the Freeman to the party. */
-    async publishCrisis(now) {
+    /**
+     * Crisis and Free the Freeman show what the characters perceive, so they follow the GM's
+     * private state live: every change re-projects through the allow-list (never the pack itself).
+     */
+    async syncCrisis(now = clock()) {
       gmOnly();
       const proj = this.previewCrisis(now);
       if (!proj) return { ok: false };
+      const cur = this.crisisPublished();
+      const same = (a, b) => JSON.stringify([a.metrics, a.consequences, a.history]) === JSON.stringify([b.metrics, b.consequences, b.history]);
+      if (cur && same(cur, proj)) return { ok: true, projection: cur, unchanged: true };
       await store.crisisPublic.write(proj);
       return { ok: true, projection: proj };
     },
-    async publishFreeman(now) {
+    async syncFreeman(now = clock()) {
       gmOnly();
       const proj = this.previewFreeman(now);
       if (!proj) return { ok: false };
+      const cur = this.freemanPublished();
+      const strip = ({ rev, publishedAt, ...rest }) => JSON.stringify(rest);
+      if (cur && strip(cur) === strip(proj)) return { ok: true, projection: cur, unchanged: true };
       await store.freemanPublic.write(proj);
       return { ok: true, projection: proj };
+    },
+    publishCrisis(now) {
+      return this.syncCrisis(now);
+    },
+    publishFreeman(now) {
+      return this.syncFreeman(now);
     },
 
     // ---------- DSC field reports ----------

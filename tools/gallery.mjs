@@ -15,7 +15,7 @@ const cases = [
   ["Exact date · canon milestones, 25 min before impact", P("exact", { impact: 130 * D }, { milestones: true }), 130 * D - 25 * 60, { open: true }],
   ["Exact date · canon milestones, 12 days before", P("exact", { impact: 130 * D }, { milestones: true }), 118 * D, {}],
   ["Exact date · no reference", P("exact", { impact: 130 * D }), 118 * D, {}],
-  ["Impact occurred · 62%", P("impact", { impact: 130 * D, ejection: 150 * D }), 137.6 * D, { board: true }],
+  ["Impact occurred · 62%", P("impact", { impact: 130 * D, ejection: 150 * D }), 137.6 * D, { crisis: true, freeman: true }],
   ["Impact occurred · threshold", P("impact", { impact: 130 * D, ejection: 150 * D }), 150 * D, {}],
   ["GM · preview before impact", { private: true, state: "impact", data: { impact: 130 * D, ejection: 150 * D }, pending: [] }, 120 * D, { isGM: true, badges: ["GM view · party sees: Forecast"] }],
   ["Collapsed", P("exact", { impact: 130 * D }), 118 * D, { collapsed: true }]

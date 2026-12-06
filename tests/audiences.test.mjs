@@ -1,4 +1,4 @@
-import { renderBoard } from "../scripts/core/board.mjs";
+import { renderCrisisBoard } from "../scripts/core/board.mjs";
 import "./setup.mjs";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
@@ -223,7 +223,7 @@ describe("two independent selectors", () => {
     await gm.ctrl.publishSignal("The dock crew awaits second authorisation");
     const d = pl.ctrl.dscPublic();
     assert.deepEqual(d.signals.map((s) => s.text), ["The dock crew awaits second authorisation"]);
-    const html = renderBoard({ crisis: null, freeman: null, reports: d.signals, tab: "crisis" });
+    const html = renderCrisisBoard({ crisis: null, reports: d.signals });
     assert.match(html, /second authorisation/);
     await gm.ctrl.withdrawSignal(d.signals[0].id);
     assert.equal(pl.ctrl.dscPublic().signals.length, 0);

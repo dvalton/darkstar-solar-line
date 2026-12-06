@@ -1,55 +1,48 @@
 /**
- * DSC Board window (every user). Shows only published projections: Crisis and Free the Freeman.
+ * Player windows (every user): the Crisis dashboard and the Free the Freeman tracker.
+ * Both render published projections only.
  */
-import { renderBoard } from "../core/board.mjs";
+import { renderCrisisBoard, renderFreemanBoard } from "../core/board.mjs";
 import { patchHTML } from "./patch.mjs";
 
-export function createBoardClass({ ctrl, time }) {
+const MOD = "darkstar-solar-line";
+
+export function createBoardClass({ ctrl, section }) {
   const { ApplicationV2 } = foundry.applications.api;
-  return class DscBoard extends ApplicationV2 {
+  const crisis = section === "crisis";
+  return class DslBoard extends ApplicationV2 {
     static DEFAULT_OPTIONS = {
-      id: "darkstar-solar-line-board",
-      classes: ["dsl-board-app"],
+      id: crisis ? "darkstar-solar-line-crisis" : "darkstar-solar-line-freeman",
+      classes: ["dsl-board-app", crisis ? "dsl-board-app--crisis" : "dsl-board-app--freeman"],
       tag: "section",
-      window: { title: "DSL.Board.Title", icon: "fa-solid fa-satellite-dish", resizable: true },
-      position: { width: 820, height: "auto" }
+      window: { title: crisis ? "DSL.Board.CrisisTitle" : "DSL.Board.FreemanTitle", icon: crisis ? "fa-solid fa-triangle-exclamation" : "fa-solid fa-key", resizable: true },
+      position: { width: crisis ? 820 : 760, height: "auto" }
     };
 
-    constructor(...args) {
-      super(...args);
-      this.tab = "crisis";
+    _html() {
+      return crisis
+        ? renderCrisisBoard({ crisis: ctrl.crisisPublished(), reports: ctrl.dscPublic().signals })
+        : renderFreemanBoard({ freeman: ctrl.freemanPublished() });
     }
 
-    _html() {
-      return renderBoard({
-        crisis: ctrl.crisisPublished(),
-        freeman: ctrl.freemanPublished(),
-        reports: ctrl.dscPublic().signals,
-        tab: this.tab,
-        date: (x) => time.format(x)
-      });
+    _motion() {
+      try {
+        return game.settings.get(MOD, "motion");
+      } catch {
+        return "auto";
+      }
     }
 
     async _renderHTML() {
       const div = document.createElement("div");
-      div.className = "dsl-board-root";
+      const motion = this._motion();
+      div.className = `dsl-board-root${motion === "off" ? " dsl-still" : ""}${motion === "on" ? " dsl-force-motion" : ""}`;
       div.innerHTML = this._html();
       return div;
     }
 
     _replaceHTML(result, content) {
       content.replaceChildren(result);
-    }
-
-    _onRender() {
-      if (this._listening === this.element) return;
-      this._listening = this.element;
-      this.element.addEventListener("click", (ev) => {
-        const b = ev.target.closest(".dsl-board-tab");
-        if (!b) return;
-        this.tab = b.dataset.tab === "freeman" ? "freeman" : "crisis";
-        this.refresh();
-      });
     }
 
     /** Live update without rebuilding the window. */

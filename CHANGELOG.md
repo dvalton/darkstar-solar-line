@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.0
+
+- **Crisis** and **Free the Freeman** are now two separate windows with their own strip buttons (no more "DSC Board" with tabs).
+- Crisis shows what the characters perceive: visible as soon as the content pack is imported, with every indicator at "Operating normally", and it follows the GM's metric values live. Only consequence mechanics stay [Unknown] until revealed. Publish buttons removed.
+- Redesigned dashboards. Crisis: integrity ring, status headline, gauge needles, countdown digits, pip matrices, sparklines, field-report ticker, threat tiles with level pips and redacted mechanics. Free the Freeman: animated containment core with key nodes, progress meters, a breadcrumb trail, and a blurred decoy behind the locked teaser.
+- History records changes only; "Dormant" renamed "Not occurring".
+
 ## 3.0.0
 
 - New **DSC Board** for players, opened from the strip's DSC button, replacing the old DSC detail panel.

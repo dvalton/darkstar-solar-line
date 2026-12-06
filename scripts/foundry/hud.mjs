@@ -12,11 +12,12 @@ import { patchHTML } from "./patch.mjs";
 const ROOT_ID = "darkstar-solar-line-hud";
 
 export class SolarLineHud {
-  constructor({ ctrl, time, openConsole, openBoard }) {
+  constructor({ ctrl, time, openConsole, openCrisis, openFreeman }) {
     this.ctrl = ctrl;
     this.time = time;
     this.openConsole = openConsole;
-    this.openBoard = openBoard;
+    this.openCrisis = openCrisis;
+    this.openFreeman = openFreeman;
     this.open = false;
     this._queued = false;
     this._lastHTML = null;
@@ -79,8 +80,9 @@ export class SolarLineHud {
     const now = this.time.now();
     const model = buildModel(this._view(now), now, this.time.fmt());
     const isGM = !!game.user.isGM;
-    // The DSC Board button shows once anything was released to the party (always for the GM).
-    const board = isGM || !!this.ctrl.crisisPublished() || !!this.ctrl.freemanPublished() || this.ctrl.dscPublic().signals.length > 0;
+    // Each section's button appears once its dashboard exists (a content pack was imported).
+    const crisis = !!this.ctrl.crisisPublished() || this.ctrl.dscPublic().signals.length > 0;
+    const freeman = !!this.ctrl.freemanPublished();
     const badges = [];
     if (isGM) {
       const pub = this.ctrl.published();
@@ -94,7 +96,8 @@ export class SolarLineHud {
       still: game.settings.get(MOD, "motion") === "off",
       isGM,
       badges,
-      board
+      crisis,
+      freeman
     });
     if (html !== this._lastHTML) {
       // Patch in place: keeps nodes (and their running animations and focus) across clock ticks.
@@ -116,7 +119,8 @@ export class SolarLineHud {
       this.schedule();
     } else if (has("dsl-collapse")) game.settings.set(MOD, "collapsed", true);
     else if (has("dsl-expand")) game.settings.set(MOD, "collapsed", false);
-    else if (has("dsl-board-btn")) this.openBoard?.();
+    else if (has("dsl-crisis-btn")) this.openCrisis?.();
+    else if (has("dsl-freeman-btn")) this.openFreeman?.();
     else if (has("dsl-console-btn")) this.openConsole?.();
   }
 

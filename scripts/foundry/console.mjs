@@ -292,30 +292,23 @@ ${scene ? `<label class="dsl-check"><input type="checkbox" name="hideScene" ${sc
       const pack = ctrl.pack();
       if (!pack) return `${this._packStatusHTML(null)}${this._msgHTML()}<h3>${L("ReportsHead")}</h3>${this._reportsHTML()}`;
       const view = crisisGmView(pack, ctrl.crisisState());
-      const pub = ctrl.crisisPublished();
-      const pubM = (id) => pub?.metrics?.find((x) => x.id === id);
-      const pubC = (id) => pub?.consequences?.find((x) => x.id === id);
       const unit = (u) => esc(u === "%" ? "%" : u);
       const metrics = view.metrics
         .map((m) => {
-          const pm = pubM(m.id);
-          return `<tr><td><strong>${esc(m.name)}</strong><br/><span class="dsl-note">${esc(m.description)}</span></td><td class="dsl-nowrap"><input type="number" name="metric:${esc(m.id)}" value="${m.value}" min="${m.min}" max="${m.max}" step="${m.step}" /> ${unit(m.unit)}</td><td><span class="dsl-pill dsl-pill--${m.band.index}">${esc(m.band.name)}</span></td><td>${pm ? `${pm.value} · ${esc(pm.band)}` : "—"}</td></tr>`;
+          return `<tr><td><strong>${esc(m.name)}</strong><br/><span class="dsl-note">${esc(m.description)}</span></td><td class="dsl-nowrap"><input type="number" name="metric:${esc(m.id)}" value="${m.value}" min="${m.min}" max="${m.max}" step="${m.step}" /> ${unit(m.unit)}</td><td><span class="dsl-pill dsl-pill--${m.band.index}">${esc(m.band.name)}</span></td></tr>`;
         })
         .join("");
       const cons = view.consequences
         .map((c) => {
-          const pc = pubC(c.id);
-          return `<tr><td><strong>${esc(c.name)}</strong><br/><span class="dsl-note">${esc(c.system)}</span></td><td><span class="dsl-pill dsl-pill--${c.level}">${esc(c.state)}</span></td><td><input type="checkbox" name="creveal:${esc(c.id)}" ${c.revealed ? "checked" : ""} /></td><td>${pc ? `${esc(pc.state)}${pc.revealed ? "" : ` · ${esc(t("DSL.Board.Unknown"))}`}` : "—"}</td></tr>`;
+          return `<tr><td><strong>${esc(c.name)}</strong><br/><span class="dsl-note">${esc(c.system)}</span></td><td><span class="dsl-pill dsl-pill--${c.level}">${esc(c.state)}</span></td><td><input type="checkbox" name="creveal:${esc(c.id)}" ${c.revealed ? "checked" : ""} /></td></tr>`;
         })
         .join("");
-      const pending = ctrl.crisisPending();
       return `${this._packStatusHTML(pack)}
 <h3>${L("MetricsHead")}</h3>
-<table class="dsl-ctable"><thead><tr><th>${L("MetricCol")}</th><th>${L("ValueCol")}</th><th>${L("BandCol")}</th><th>${L("PartyCol")}</th></tr></thead><tbody>${metrics}</tbody></table>
+<table class="dsl-ctable"><thead><tr><th>${L("MetricCol")}</th><th>${L("ValueCol")}</th><th>${L("BandCol")}</th></tr></thead><tbody>${metrics}</tbody></table>
 <h3>${L("ConsequencesHead")}</h3>
-<table class="dsl-ctable"><thead><tr><th>${L("MetricCol")}</th><th>${L("StateCol")}</th><th>${L("RevealCol")}</th><th>${L("PartyCol")}</th></tr></thead><tbody>${cons}</tbody></table>
-<p class="${pending.length ? "dsl-diag" : "dsl-note"}">${pending.length ? L("Pending", { list: pending.join("; ") }) : L("NoPending")}</p>
-<div class="dsl-row dsl-publish"><button type="button" class="dsl-apply dsl-publish-crisis"><i class="fa-solid fa-tower-broadcast"></i> ${L("PublishCrisis")}</button></div>
+<table class="dsl-ctable"><thead><tr><th>${L("MetricCol")}</th><th>${L("StateCol")}</th><th>${L("RevealCol")}</th></tr></thead><tbody>${cons}</tbody></table>
+<p class="dsl-note">${L("LiveNote")}</p>
 ${this._msgHTML()}
 <h3>${L("ReportsHead")}</h3>${this._reportsHTML()}`;
     }
@@ -333,15 +326,9 @@ ${this._msgHTML()}
       const pack = ctrl.pack();
       if (!pack) return `${this._packStatusHTML(null)}${this._msgHTML()}`;
       const st = ctrl.freemanState();
-      const pub = ctrl.freemanPublished();
-      let party = t("DSL.Console.FreemanPartyNothing");
-      if (pub && !pub.unlocked) party = t("DSL.Console.FreemanPartyLocked");
-      else if (pub) party = t("DSL.Console.FreemanPartyUnlocked", { k: pub.keys.filter((x) => x.revealed).length, c: pub.crumbs.filter((x) => x.revealed).length });
       const row = (x) => `<li class="dsl-fm-row"><label class="dsl-check"><input type="checkbox" name="freveal:${esc(x.id)}" ${st.reveal[x.id] ? "checked" : ""} /> <strong>${esc(x.name)}</strong></label> <span class="dsl-note">${esc(x.location)}</span><p>${esc(x.text)}</p>${x.gm ? `<p class="dsl-note">${L("GmNote")}: ${esc(x.gm)}</p>` : ""}</li>`;
       return `<label class="dsl-check"><input type="checkbox" name="funlock" ${st.unlocked ? "checked" : ""} /> <strong>${L("FreemanUnlock")}</strong></label>
 <p class="dsl-note">${L("FreemanLockedNote", { teaser: pack.freeman.teaser })}</p>
-<p class="dsl-note">${L("FreemanParty", { state: party })}</p>
-<div class="dsl-row dsl-publish"><button type="button" class="dsl-apply dsl-publish-freeman"><i class="fa-solid fa-tower-broadcast"></i> ${L("PublishFreeman")}</button></div>
 ${this._msgHTML()}
 <h3>${L("KeysHead")}</h3><ul class="dsl-fm-list">${pack.freeman.keys.map(row).join("")}</ul>
 <h3>${L("CrumbsHead")}</h3><ul class="dsl-fm-list">${pack.freeman.crumbs.map(row).join("")}</ul>`;
@@ -413,16 +400,6 @@ ${this._msgHTML()}
         this._message = null;
         this.element.querySelectorAll(".dsl-c-pane").forEach((x) => (x.hidden = x.dataset.pane !== this.tab));
         this.element.querySelectorAll(".dsl-c-tabbtn").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.pane === this.tab)));
-        return this.refreshLive();
-      }
-      if (has("dsl-publish-crisis")) {
-        const r = await ctrl.publishCrisis(time.now());
-        this._message = r.ok ? t("DSL.Console.PublishedCrisis", { rev: r.projection.rev }) : r.errors?.join(" ") ?? "";
-        return this.refreshLive();
-      }
-      if (has("dsl-publish-freeman")) {
-        const r = await ctrl.publishFreeman(time.now());
-        this._message = r.ok ? t("DSL.Console.PublishedFreeman", { rev: r.projection.rev }) : r.errors?.join(" ") ?? "";
         return this.refreshLive();
       }
       if (has("dsl-pack-remove")) {

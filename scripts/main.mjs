@@ -18,7 +18,7 @@ import { createBoardClass } from "./foundry/board.mjs";
 import { audit } from "./foundry/audit.mjs";
 import { canonInstants } from "./core/canon.mjs";
 
-const state = { time: null, ctrl: null, hud: null, ConsoleApp: null, console: null, BoardApp: null, board: null, queued: false, reevaluate: false };
+const state = { time: null, ctrl: null, hud: null, ConsoleApp: null, console: null, CrisisApp: null, FreemanApp: null, crisis: null, freeman: null, queued: false, reevaluate: false };
 
 /** Contain errors: a broken HUD must never break the table. */
 function safe(fn) {
@@ -45,16 +45,23 @@ function scheduleCycle({ reevaluate = false } = {}) {
     }
     state.hud?.render();
     if (state.console?.rendered) state.console.refreshLive();
-    if (state.board?.rendered) state.board.refresh();
+    if (state.crisis?.rendered) state.crisis.refresh();
+    if (state.freeman?.rendered) state.freeman.refresh();
   });
   if (typeof requestAnimationFrame === "function") requestAnimationFrame(run);
   else setTimeout(run, 0);
 }
 
-function openBoard() {
-  if (!state.BoardApp) return;
-  if (!state.board) state.board = new state.BoardApp();
-  state.board.render({ force: true });
+function openCrisis() {
+  if (!state.CrisisApp) return;
+  state.crisis ??= new state.CrisisApp();
+  state.crisis.render({ force: true });
+}
+
+function openFreeman() {
+  if (!state.FreemanApp) return;
+  state.freeman ??= new state.FreemanApp();
+  state.freeman.render({ force: true });
 }
 
 function openConsole() {
@@ -120,19 +127,24 @@ Hooks.once(
       store: createFoundryStore(),
       isGM: () => !!game.user?.isGM,
       makeId: () => foundry.utils.randomID(12),
-      canon: (stored) => canonInstants({ provider: state.time.provider, launchAnchor: stored?.canonAnchor ?? null })
+      canon: (stored) => canonInstants({ provider: state.time.provider, launchAnchor: stored?.canonAnchor ?? null }),
+      clock: () => state.time.now()
     });
     if (game.user.isGM && globalThis.foundry?.applications?.api?.ApplicationV2) {
       state.ConsoleApp = createConsoleClass({ ctrl: state.ctrl, time: state.time, onChange: () => scheduleCycle() });
     }
-    if (globalThis.foundry?.applications?.api?.ApplicationV2) state.BoardApp = createBoardClass({ ctrl: state.ctrl, time: state.time });
-    state.hud = new SolarLineHud({ ctrl: state.ctrl, time: state.time, openConsole, openBoard });
+    if (globalThis.foundry?.applications?.api?.ApplicationV2) {
+      state.CrisisApp = createBoardClass({ ctrl: state.ctrl, section: "crisis" });
+      state.FreemanApp = createBoardClass({ ctrl: state.ctrl, section: "freeman" });
+    }
+    state.hud = new SolarLineHud({ ctrl: state.ctrl, time: state.time, openConsole, openCrisis, openFreeman });
     state.hud.mount();
     const mod = game.modules.get(MOD);
     if (mod) {
       mod.api = Object.freeze({
         openConsole,
-        openBoard,
+        openCrisis,
+        openFreeman,
         audit,
         diagnostic: () => (game.user.isGM ? structuredClone(state.time.diagnostic) : null),
         /** Layout check for support: where the strip is and what sits on top of it. No schedule data. */

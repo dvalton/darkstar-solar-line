@@ -2,7 +2,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import "./setup.mjs";
 import { validatePack, bandOf, levelOf, clampMetric, buildCrisisProjection, buildFreemanProjection, isValidCrisisProjection, isValidFreemanProjection } from "../scripts/core/crisis.mjs";
-import { renderBoard } from "../scripts/core/board.mjs";
+import { renderCrisisBoard, renderFreemanBoard } from "../scripts/core/board.mjs";
 import { createServer } from "./fakes.mjs";
 import { samplePack } from "./sample-pack.mjs";
 
@@ -62,17 +62,17 @@ describe("secrecy of the public projections", () => {
     const c = proj.consequences.find((x) => x.id === "low-morale");
     assert.equal(c.state, "In effect");
     assert.equal(c.revealed, false);
-    const html = renderBoard({ crisis: proj, freeman: null, reports: [], tab: "crisis" });
+    const html = renderCrisisBoard({ crisis: proj });
     assert.match(html, /\[Unknown\]/);
     assert.match(html, /Low Morale/);
     const shown = buildCrisisProjection(p, { values: { morale: 30 }, reveal: { "low-morale": true } }, { now: 10 });
-    assert.match(renderBoard({ crisis: shown, freeman: null, reports: [], tab: "crisis" }), /SAMPLE-HIDDEN-TEXT/);
+    assert.match(renderCrisisBoard({ crisis: shown }), /SAMPLE-HIDDEN-TEXT/);
   });
   test("freeman locked: nothing but the teaser", () => {
     const proj = buildFreemanProjection(pack(), { unlocked: false, reveal: { k1: true } }, { now: 1 });
     assert.ok(isValidFreemanProjection(proj));
     assert.deepEqual(Object.keys(proj).sort(), ["publishedAt", "rev", "teaser", "unlocked", "v"]);
-    const html = renderBoard({ crisis: null, freeman: proj, reports: [], tab: "freeman" });
+    const html = renderFreemanBoard({ freeman: proj });
     assert.match(html, /You have heard this before somewhere/);
     assert.doesNotMatch(html, /SAMPLE-/);
   });
@@ -82,37 +82,47 @@ describe("secrecy of the public projections", () => {
     assert.ok(json.includes("SAMPLE-CRUMB-TEXT"));
     assert.ok(!json.includes("SAMPLE-KEY"));
     assert.ok(!json.includes("SAMPLE-GM-NOTE"));
-    const html = renderBoard({ crisis: null, freeman: proj, reports: [], tab: "freeman" });
+    const html = renderFreemanBoard({ freeman: proj });
     assert.match(html, /SAMPLE-CRUMB-NAME/);
     assert.match(html, /\[Unknown\]/);
   });
-  test("pack lives only in the GM's private storage; players get nothing until publish", async () => {
+  test("pack lives only in the GM's private storage; the dashboards show the perceived state live", async () => {
     const srv = createServer();
     const gm = srv.session("gm", { gm: true });
     const pl = srv.session("p", { gm: false });
-    await gm.ctrl.importPack(samplePack());
-    await gm.ctrl.setMetric("morale", 20);
-    await gm.ctrl.setFreemanReveal("k1", true);
     assert.equal(pl.ctrl.crisisPublished(), null);
-    assert.equal(pl.ctrl.freemanPublished(), null);
-    assert.ok(!JSON.stringify(srv.world).includes("SAMPLE-"));
-    await gm.ctrl.publishCrisis(5);
-    await gm.ctrl.publishFreeman(5);
-    assert.equal(pl.ctrl.crisisPublished().metrics[0].value, 20);
+    await gm.ctrl.importPack(samplePack());
+    // Visible right away, in the normal state, with no mechanics exposed.
+    const first = pl.ctrl.crisisPublished();
+    assert.equal(first.metrics[0].value, 70);
     assert.equal(pl.ctrl.freemanPublished().unlocked, false);
     assert.ok(!JSON.stringify(srv.world).includes("SAMPLE-"));
+    await gm.ctrl.setMetric("morale", 20);
+    await gm.ctrl.setFreemanReveal("k1", true);
+    assert.equal(pl.ctrl.crisisPublished().metrics[0].value, 20);
+    assert.equal(pl.ctrl.crisisPublished().consequences[0].state, "Escalated");
+    assert.ok(!JSON.stringify(srv.world).includes("SAMPLE-"), "reveal on a locked panel sends nothing");
     await assert.rejects(() => pl.ctrl.setMetric("morale", 90));
+    await gm.ctrl.removePack();
+    assert.equal(pl.ctrl.crisisPublished(), null);
+    assert.equal(pl.ctrl.freemanPublished(), null);
+  });
+  test("locked Freeman renders a blurred decoy built from nothing in the pack", () => {
+    const html = renderFreemanBoard({ freeman: buildFreemanProjection(pack(), { unlocked: false }, { now: 1 }) });
+    assert.match(html, /dsl-fm-decoy[^>]*aria-hidden="true"/);
+    assert.doesNotMatch(html, /SAMPLE-/);
+  });
+  test("no pack: the Crisis window says there is no feed", () => {
+    assert.match(renderCrisisBoard({ crisis: null }), /No status feed/);
   });
   test("history keeps the last published values for the trend", async () => {
     const srv = createServer();
     const gm = srv.session("gm", { gm: true });
     await gm.ctrl.importPack(samplePack());
-    for (const v of [70, 60, 40]) {
-      await gm.ctrl.setMetric("morale", v);
-      await gm.ctrl.publishCrisis(v);
-    }
+    for (const v of [60, 60, 40]) await gm.ctrl.setMetric("morale", v);
+    await gm.ctrl.setCrisisReveal("low-morale", true);
     const pub = gm.ctrl.crisisPublished();
     assert.deepEqual(pub.history.morale, [70, 60, 40]);
-    assert.match(renderBoard({ crisis: pub, freeman: null, reports: [], tab: "crisis" }), /dsl-trend--worse/);
+    assert.match(renderCrisisBoard({ crisis: pub }), /dsl-trend--worse/);
   });
 });
