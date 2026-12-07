@@ -69,7 +69,7 @@ export function validatePack(raw) {
       return { name: str(l?.name, 40) || LEVEL_NAMES.at(j + 1) || `Level ${j + 1}`, when: { op: l?.when?.op, value: l?.when?.value }, text: str(l?.text, 1200) };
     });
     if (!levels.length || levels.length > 3) fail(`${where}.levels needs 1 to 3 levels.`);
-    consequences.push({ id: c.id, name: str(c.name, 80) || c.id, system: str(c.system, 40) || "General", metric: c.metric, levels, gm: str(c.gm, 1200) });
+    consequences.push({ id: c.id, name: str(c.name, 80) || c.id, system: str(c.system, 40) || "General", description: str(c.description, 600), metric: c.metric, levels, gm: str(c.gm, 1200) });
   }
   if (!metrics.length) fail("crisis.metrics is empty.");
   const items = (list, kind) => {
@@ -91,7 +91,7 @@ export function validatePack(raw) {
     crumbs: items(raw.freeman?.crumbs, "crumbs")
   };
   if (errors.length) return { ok: false, errors, pack: null };
-  return { ok: true, errors: [], pack: { format: PACK_FORMAT, id: str(raw.id, 64) || "pack", title: str(raw.title, 120), version: finite(raw.version) ? raw.version : 1, crisis: { metrics, consequences }, freeman } };
+  return { ok: true, errors: [], pack: { format: PACK_FORMAT, id: str(raw.id, 64) || "pack", title: str(raw.title, 120), version: finite(raw.version) ? raw.version : 1, crisis: { metrics, consequences, breakingPoint: breakingPointOf(raw.crisis?.breakingPoint) }, freeman } };
 }
 
 /* ------------------------------------------------------------------ evaluation */
@@ -177,14 +177,15 @@ export function buildCrisisProjection(pack, state, { now = null, previous = null
     // History records changes only: re-syncing the same value (e.g. after a reveal) adds nothing.
     const h = Array.isArray(prevHist[m.id]) ? prevHist[m.id] : [];
     history[m.id] = (h.at(-1) === m.value ? h : [...h, m.value]).slice(-HISTORY);
-    return { id: m.id, name: m.name, unit: m.unit, min: m.min, max: m.max, better: m.better, description: m.description, value: m.value, band: m.band.name, bandIndex: m.band.index, bandCount: m.bands.length };
+    return { id: m.id, name: m.name, unit: m.unit, min: m.min, max: m.max, better: m.better, description: m.description, value: m.value, band: m.band.name, bandIndex: m.band.index, bandCount: m.bands.length, health: Math.round(healthOf(m, m.value) * 1000) / 1000 };
   });
   const consequences = view.consequences.map((c) => {
-    const out = { id: c.id, name: c.name, system: c.system, level: c.level, state: c.state, maxLevel: c.levels.length, revealed: c.revealed };
+    // Title and explanation are always public; only the effects (level texts) wait for a reveal.
+    const out = { id: c.id, name: c.name, system: c.system, description: c.description, level: c.level, state: c.state, maxLevel: c.levels.length, revealed: c.revealed };
     if (c.revealed) out.levels = c.levels.map((l) => ({ name: l.name, text: l.text }));
     return out;
   });
-  return { v: 1, rev: (previous?.rev ?? 0) + 1, publishedAt: finite(now) ? now : null, metrics, consequences, history };
+  return { v: 1, rev: (previous?.rev ?? 0) + 1, publishedAt: finite(now) ? now : null, metrics, consequences, history, integrity: integrityOf(metrics.map((m) => m.health)), breakingPoint: pack.crisis.breakingPoint };
 }
 
 /** Projection of Free the Freeman: nothing but the teaser while locked; only revealed items otherwise. */
@@ -220,4 +221,41 @@ export function crisisChanges(pack, state, published) {
     if (!p || p.revealed !== c.revealed) out.push(`${c.name}: ${c.revealed ? "revealed" : "hidden"}`);
   }
   return out;
+}
+
+/**
+ * Health of one metric, 0–1, measured against its own bands: each band boundary is an equally
+ * spaced anchor, so "Strained" means the same distance from healthy on every scale.
+ */
+export function healthOf(m, v) {
+  const n = m.bands.length;
+  const low = m.better === "low";
+  const anchors = [[low ? m.min : m.max, 1]];
+  m.bands.slice(0, -1).forEach((b, i) => {
+    const edge = low ? b.max : b.min;
+    if (finite(edge)) anchors.push([edge, 1 - (i + 1) / n]);
+  });
+  anchors.push([low ? m.max : m.min, 0]);
+  if (low) anchors.forEach((a) => (a[0] = -a[0]));
+  const x = low ? -v : v;
+  // anchors run from the healthy end downwards in x
+  if (x >= anchors[0][0]) return 1;
+  for (let i = 1; i < anchors.length; i++) {
+    const [x0, h0] = anchors[i - 1];
+    const [x1, h1] = anchors[i];
+    if (x >= x1) return x0 === x1 ? h1 : h1 + ((x - x1) / (x0 - x1)) * (h0 - h1);
+  }
+  return 0;
+}
+
+/** Collective integrity, 0–100: mean health of the metrics. */
+export function integrityOf(healths) {
+  if (!healths.length) return 100;
+  return Math.round((healths.reduce((a, b) => a + b, 0) / healths.length) * 1000) / 10;
+}
+
+/** Integrity below which the Collective can no longer exist as an institution. Default 35. */
+export function breakingPointOf(v) {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 && n < 100 ? n : 35;
 }

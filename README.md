@@ -64,7 +64,8 @@ The campaign content (metric names, bands, consequence texts, keys and breadcrum
 **Crisis** is what the characters perceive of the Collective, so it follows the GM live. As soon as a pack is imported the dashboard is visible to everyone, with every indicator at *Operating normally*.
 - The GM sets each metric to an exact value; its band and the state of every consequence (Not occurring / In effect / Escalated / Severe) follow automatically from the pack's thresholds.
 - The dashboard shows a collective-integrity ring, gauges for percentages, countdown digits for days, pip matrices for counts, sparklines with trends and a field-report ticker.
-- Only the **mechanics** of each consequence are hidden: they appear as a redacted **[Unknown]** until the GM ticks **Reveal mechanics**.
+- The window has two tabs: **Dashboard** and **Consequences**. Each consequence always shows its title and explanation; only its **effects** appear as a redacted **[Unknown]** until the GM ticks **Reveal mechanics**.
+- **Collective integrity** (the mean of each metric's health measured against its own bands) is shown on a ring with a **breaking point** marker (`crisis.breakingPoint` in the pack, default 35%): below it, the Collective can no longer hold together as an institution.
 
 **Free the Freeman** also applies changes immediately. While locked, players see the panel blurred behind *"You have heard this before somewhere..."*. The blurred background is a decoy built in the browser, never real data. Once unlocked, keys orbit the containment core and breadcrumbs form a trail; unrevealed items are sent only as an id and shown as **[Unknown]**.
 

@@ -304,6 +304,10 @@ ${scene ? `<label class="dsl-check"><input type="checkbox" name="hideScene" ${sc
         })
         .join("");
       return `${this._packStatusHTML(pack)}
+${(() => {
+        const pub = ctrl.crisisPublished();
+        return pub && Number.isFinite(pub.integrity) ? `<p class="dsl-note"><strong>${L("IntegrityLine", { score: pub.integrity, bp: pub.breakingPoint })}</strong></p>` : "";
+      })()}
 <h3>${L("MetricsHead")}</h3>
 <table class="dsl-ctable"><thead><tr><th>${L("MetricCol")}</th><th>${L("ValueCol")}</th><th>${L("BandCol")}</th></tr></thead><tbody>${metrics}</tbody></table>
 <h3>${L("ConsequencesHead")}</h3>

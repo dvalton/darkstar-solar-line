@@ -21,7 +21,7 @@ export function createBoardClass({ ctrl, section }) {
 
     _html() {
       return crisis
-        ? renderCrisisBoard({ crisis: ctrl.crisisPublished(), reports: ctrl.dscPublic().signals })
+        ? renderCrisisBoard({ crisis: ctrl.crisisPublished(), reports: ctrl.dscPublic().signals, tab: this.tab })
         : renderFreemanBoard({ freeman: ctrl.freemanPublished() });
     }
 
@@ -43,6 +43,17 @@ export function createBoardClass({ ctrl, section }) {
 
     _replaceHTML(result, content) {
       content.replaceChildren(result);
+    }
+
+    _onRender() {
+      if (this._listening === this.element) return;
+      this._listening = this.element;
+      this.element.addEventListener("click", (ev) => {
+        const b = ev.target.closest(".dsl-board-tab");
+        if (!b) return;
+        this.tab = b.dataset.tab;
+        this.refresh();
+      });
     }
 
     /** Live update without rebuilding the window. */

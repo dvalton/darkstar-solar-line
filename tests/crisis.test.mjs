@@ -62,11 +62,11 @@ describe("secrecy of the public projections", () => {
     const c = proj.consequences.find((x) => x.id === "low-morale");
     assert.equal(c.state, "In effect");
     assert.equal(c.revealed, false);
-    const html = renderCrisisBoard({ crisis: proj });
+    const html = renderCrisisBoard({ crisis: proj, tab: "consequences" });
     assert.match(html, /\[Unknown\]/);
     assert.match(html, /Low Morale/);
     const shown = buildCrisisProjection(p, { values: { morale: 30 }, reveal: { "low-morale": true } }, { now: 10 });
-    assert.match(renderCrisisBoard({ crisis: shown }), /SAMPLE-HIDDEN-TEXT/);
+    assert.match(renderCrisisBoard({ crisis: shown, tab: "consequences" }), /SAMPLE-HIDDEN-TEXT/);
   });
   test("freeman locked: nothing but the teaser", () => {
     const proj = buildFreemanProjection(pack(), { unlocked: false, reveal: { k1: true } }, { now: 1 });
@@ -124,5 +124,39 @@ describe("secrecy of the public projections", () => {
     const pub = gm.ctrl.crisisPublished();
     assert.deepEqual(pub.history.morale, [70, 60, 40]);
     assert.match(renderCrisisBoard({ crisis: pub }), /dsl-trend--worse/);
+  });
+});
+
+describe("integrity and breaking point", () => {
+  test("integrity is the mean band-relative health; breaking point comes from the pack", () => {
+    const p = pack();
+    const ok = buildCrisisProjection(p, {}, { now: 0 });
+    assert.equal(ok.breakingPoint, 35);
+    assert.ok(ok.integrity > 60);
+    const html = renderCrisisBoard({ crisis: ok });
+    assert.match(html, /Breaking point 35%/);
+    assert.match(html, /dsl-ring-bp/);
+    const bad = buildCrisisProjection(p, { values: { morale: 0, queue: 365 } }, { now: 0 });
+    assert.ok(bad.integrity <= 35);
+    assert.match(renderCrisisBoard({ crisis: bad }), /Breaking point reached/);
+  });
+  test("consequence title and explanation are public; effects are not until revealed", () => {
+    const raw = samplePack();
+    raw.crisis.consequences[0].description = "SAMPLE-EXPLANATION";
+    const p = validatePack(raw).pack;
+    const proj = buildCrisisProjection(p, { values: { morale: 30 } }, { now: 0 });
+    const html = renderCrisisBoard({ crisis: proj, tab: "consequences" });
+    assert.match(html, /SAMPLE-EXPLANATION/);
+    assert.doesNotMatch(JSON.stringify(proj), /SAMPLE-HIDDEN-TEXT/);
+    assert.match(html, /Effects/);
+  });
+  test("tabs: dashboard holds the metrics, consequences holds the tiles", () => {
+    const proj = buildCrisisProjection(pack(), {}, { now: 0 });
+    const d = renderCrisisBoard({ crisis: proj });
+    assert.match(d, /dsl-metric /);
+    assert.doesNotMatch(d, /dsl-threat /);
+    const c = renderCrisisBoard({ crisis: proj, tab: "consequences" });
+    assert.match(c, /dsl-threat /);
+    assert.doesNotMatch(c, /dsl-metric /);
   });
 });

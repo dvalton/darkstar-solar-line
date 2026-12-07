@@ -271,7 +271,8 @@
       "CrumbsHead": "Breadcrumbs",
       "RevealItem": "Revealed",
       "GmNote": "GM note",
-      "LiveNote": "Players see these changes as soon as you make them."
+      "LiveNote": "Players see these changes as soon as you make them.",
+      "IntegrityLine": "Collective integrity {score}% · breaking point {bp}% (set in the content pack)"
     },
     "Dsc": {
       "Title": "Darkstar Collective integrity · published signals",
@@ -349,7 +350,17 @@
       "ActiveCount": "{active} of {total} consequences in effect",
       "Containment": "Containment core · Dyson Sphere",
       "KeysHead": "Access keys",
-      "CrumbsHead": "The trail"
+      "CrumbsHead": "The trail",
+      "TabDashboard": "Dashboard",
+      "TabConsequences": "Consequences",
+      "Effects": "Effects",
+      "Broken": "Breaking point reached",
+      "BreakingPoint": "Breaking point {bp}% · {margin} points of margin",
+      "BreakingReached": "Below the breaking point ({bp}%): the Collective can no longer hold together as an institution",
+      "ConsequencesIntro": "What the crisis is doing to the Collective. Effects stay unknown until the cell works them out.",
+      "Holding": "Holding",
+      "Strained": "Strained",
+      "Critical": "Critical"
     }
   }
 }

@@ -14,7 +14,7 @@ const tone = (i, n) => TONES.at(Math.min(3, Math.round((i / Math.max(1, n - 1)) 
 const fmt = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 const frac = (m, v = m.value) => Math.max(0, Math.min(1, (v - m.min) / (m.max - m.min || 1)));
 /** 1 = healthy, 0 = worst, whichever direction the metric runs. */
-const health = (m) => (m.better === "low" ? 1 - frac(m) : frac(m));
+const health = (m) => (finite(m.health) ? m.health : m.better === "low" ? 1 - frac(m) : frac(m));
 const r1 = (x) => Math.round(x * 10) / 10;
 
 /* ------------------------------------------------------------------ shared bits */
@@ -99,11 +99,17 @@ ${m.description ? `<p class="dsl-metric-desc">${esc(m.description)}</p>` : ""}
 
 /* ------------------------------------------------------------------ crisis */
 
-function integrityRing(score, tn) {
-  const N = 48;
+function integrityRing(score, tn, bp) {
+  const N = 50;
   const lit = Math.round(score * N);
-  const ticks = Array.from({ length: N }, (_, i) => `<i class="${i < lit ? "on" : ""}" style="--r:${r1((i / N) * 360)}deg;--i:${i}"></i>`).join("");
-  return `<div class="dsl-ring dsl-tone--${tn}" aria-hidden="true">${ticks}<div class="dsl-ring-core"><strong>${Math.round(score * 100)}</strong><small>%</small></div><span class="dsl-ring-sweep"></span></div>`;
+  const danger = Math.round((bp / 100) * N);
+  const ticks = Array.from(
+    { length: N },
+    (_, i) => `<i class="${i < lit ? "on" : ""}${i < danger ? " dz" : ""}" style="--r:${r1((i / N) * 360)}deg;--i:${i}"></i>`
+  ).join("");
+  return `<div class="dsl-ring dsl-tone--${tn}" aria-hidden="true">${ticks}
+<span class="dsl-ring-bp" style="--r:${r1((bp / 100) * 360)}deg"><b></b></span>
+<div class="dsl-ring-core"><strong>${Math.round(score * 100)}</strong><small>%</small></div><span class="dsl-ring-sweep"></span></div>`;
 }
 
 function consequenceTile(c) {
@@ -111,9 +117,10 @@ function consequenceTile(c) {
   const tn = active ? tone(c.level, c.maxLevel + 1) : "idle";
   const pipsHTML = Array.from({ length: c.maxLevel }, (_, i) => `<i class="${i < c.level ? "on" : ""}"></i>`).join("");
   let body;
-  if (!c.revealed) body = `<div class="dsl-classified">${redacted(3)}<span class="dsl-stamp">${esc(t("DSL.Board.Unknown"))}</span></div>`;
+  const effects = `<span class="dsl-effects-label">${esc(t("DSL.Board.Effects"))}</span>`;
+  if (!c.revealed) body = `${effects}<div class="dsl-classified">${redacted(2)}<span class="dsl-stamp">${esc(t("DSL.Board.Unknown"))}</span></div>`;
   else {
-    body = `<ol class="dsl-levels">${(c.levels ?? [])
+    body = `${effects}<ol class="dsl-levels">${(c.levels ?? [])
       .map((l, i) => `<li class="${i + 1 === c.level ? "dsl-current" : i + 1 < c.level ? "dsl-past" : ""}"><span class="dsl-level-name">${esc(l.name)}</span> ${esc(l.text)}</li>`)
       .join("")}</ol>`;
   }
@@ -121,6 +128,7 @@ function consequenceTile(c) {
 <div class="dsl-threat-head"><span class="dsl-threat-sys">${esc(c.system)}</span><span class="dsl-threat-pips" aria-hidden="true">${pipsHTML}</span></div>
 <div class="dsl-threat-name">${esc(c.name)}</div>
 <div class="dsl-state">${esc(c.state)}</div>
+${c.description ? `<p class="dsl-threat-desc">${esc(c.description)}</p>` : ""}
 ${body}</li>`;
 }
 
@@ -131,33 +139,48 @@ function ticker(reports) {
 <div class="dsl-ticker-view"><div class="dsl-ticker-track" style="--n:${reports.length}"><div>${items}</div><div aria-hidden="true">${items}</div></div></div></section>`;
 }
 
-export function renderCrisisBoard({ crisis = null, reports = [] } = {}) {
+/**
+ * @param {{crisis:object|null, reports?:Array, tab?:"dashboard"|"consequences"}} o
+ */
+export function renderCrisisBoard({ crisis = null, reports = [], tab = "dashboard" } = {}) {
   if (!crisis) {
     return `<div class="dsl-board dsl-board--crisis"><div class="dsl-nofeed"><span class="dsl-nofeed-radar" aria-hidden="true"></span><p>${esc(t("DSL.Board.NoFeed"))}</p></div>${ticker(reports)}</div>`;
   }
   const ms = crisis.metrics;
-  const score = ms.length ? ms.reduce((a, m) => a + health(m), 0) / ms.length : 1;
-  const worst = ms.reduce((w, m) => (!w || m.bandIndex / Math.max(1, m.bandCount - 1) > w.bandIndex / Math.max(1, w.bandCount - 1) ? m : w), null);
-  const wt = worst ? tone(worst.bandIndex, worst.bandCount) : "good";
+  const score = finite(crisis.integrity) ? crisis.integrity / 100 : ms.length ? ms.reduce((a, m) => a + health(m), 0) / ms.length : 1;
+  const bp = finite(crisis.breakingPoint) ? crisis.breakingPoint : 35;
+  const broken = score * 100 <= bp;
+  // Headline status follows integrity (not the single worst metric).
+  const pct = score * 100;
+  const allNormal = ms.every((m) => m.bandIndex === 0);
+  const level = broken ? "Broken" : allNormal ? "AllNormal" : pct >= 75 ? "Holding" : pct >= 55 ? "Strained" : "Critical";
+  const wt = { Broken: "worst", AllNormal: "good", Holding: "warn", Strained: "bad", Critical: "worst" }[level];
   const active = crisis.consequences.filter((c) => c.level > 0);
-  const status = worst && worst.bandIndex > 0 ? worst.band : t("DSL.Board.AllNormal");
+  const status = t(`DSL.Board.${level}`);
+  const margin = Math.round((score * 100 - bp) * 10) / 10;
   const ordered = [...crisis.consequences].sort((a, b) => b.level / (b.maxLevel || 1) - a.level / (a.maxLevel || 1));
-  return `<div class="dsl-board dsl-board--crisis">
-<header class="dsl-hero dsl-tone--${wt}">
-${integrityRing(score, wt)}
+  const current = tab === "consequences" ? "consequences" : "dashboard";
+  const tabBtn = (id, label) => `<button type="button" role="tab" class="dsl-board-tab" data-tab="${id}" aria-selected="${current === id}">${label}</button>`;
+  const nav = `<nav class="dsl-board-tabs" role="tablist">
+${tabBtn("dashboard", esc(t("DSL.Board.TabDashboard")))}
+${tabBtn("consequences", `${esc(t("DSL.Board.TabConsequences"))} <span class="dsl-tab-count dsl-tone--${active.length ? wt : "idle"}">${active.length}</span>`)}
+</nav>`;
+  const hero = `<header class="dsl-hero dsl-tone--${wt}${broken ? " dsl-broken" : ""}">
+${integrityRing(score, wt, bp)}
 <div class="dsl-hero-text">
 <span class="dsl-eyebrow">${esc(t("DSL.Board.Integrity"))}</span>
 <h2 class="dsl-status"><i class="dsl-led" aria-hidden="true"></i>${esc(status)}</h2>
-<p class="dsl-hero-sub">${esc(t("DSL.Board.ActiveCount", { active: active.length, total: crisis.consequences.length }))}</p>
+<p class="dsl-hero-sub">${esc(t("DSL.Board.ActiveCount", { active: active.length, total: crisis.consequences.length }))}
+<span class="dsl-bp-chip">${esc(broken ? t("DSL.Board.BreakingReached", { bp }) : t("DSL.Board.BreakingPoint", { bp, margin }))}</span></p>
 <div class="dsl-hero-bars" aria-hidden="true">${ms.map((m) => `<span class="dsl-tone--${tone(m.bandIndex, m.bandCount)}" style="--v:${health(m).toFixed(3)}"><i></i></span>`).join("")}</div>
 </div>
 <span class="dsl-hero-scan" aria-hidden="true"></span>
-</header>
-${ticker(reports)}
-<section class="dsl-metrics" aria-label="${esc(t("DSL.Board.Metrics"))}">${ms.map((m) => metricCard(m, crisis.history)).join("")}</section>
-<section class="dsl-threats"><h3>${esc(t("DSL.Board.Consequences", { active: active.length, total: crisis.consequences.length }))}</h3>
-<ul>${ordered.map(consequenceTile).join("")}</ul></section>
-</div>`;
+</header>`;
+  const body =
+    current === "dashboard"
+      ? `${hero}${ticker(reports)}<section class="dsl-metrics" aria-label="${esc(t("DSL.Board.Metrics"))}">${ms.map((m) => metricCard(m, crisis.history)).join("")}</section>`
+      : `<section class="dsl-threats"><p class="dsl-threats-intro">${esc(t("DSL.Board.ConsequencesIntro"))}</p><ul>${ordered.map(consequenceTile).join("")}</ul></section>`;
+  return `<div class="dsl-board dsl-board--crisis">${nav}<div role="tabpanel">${body}</div></div>`;
 }
 
 /* ------------------------------------------------------------------ Free the Freeman */

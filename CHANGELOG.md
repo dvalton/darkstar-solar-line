@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.2.0
+
+- Crisis window split into two tabs: **Dashboard** (integrity, metrics, field reports) and **Consequences**.
+- Consequences now show their title and an always-visible explanation; only their **effects** stay [Unknown] until revealed. Packs accept an optional `description` per consequence.
+- **Breaking point:** collective integrity (mean band-relative health of the metrics) is marked against a breaking-point threshold on the ring (`crisis.breakingPoint` in the pack, default 35%). Status headline follows integrity: Operating normally / Holding / Strained / Critical / Breaking point reached.
+
 ## 3.1.0
 
 - **Crisis** and **Free the Freeman** are now two separate windows with their own strip buttons (no more "DSC Board" with tabs).
