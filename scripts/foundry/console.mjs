@@ -309,6 +309,7 @@ ${(() => {
         return pub && Number.isFinite(pub.integrity) ? `<p class="dsl-note"><strong>${L("IntegrityLine", { score: pub.integrity, bp: pub.breakingPoint })}</strong></p>` : "";
       })()}
 <h3>${L("MetricsHead")}</h3>
+<div class="dsl-row"><button type="button" class="dsl-crisis-reset"><i class="fa-solid fa-rotate-left"></i> ${L("ResetValues")}</button></div>
 <table class="dsl-ctable"><thead><tr><th>${L("MetricCol")}</th><th>${L("ValueCol")}</th><th>${L("BandCol")}</th></tr></thead><tbody>${metrics}</tbody></table>
 <h3>${L("ConsequencesHead")}</h3>
 <table class="dsl-ctable"><thead><tr><th>${L("MetricCol")}</th><th>${L("StateCol")}</th><th>${L("RevealCol")}</th></tr></thead><tbody>${cons}</tbody></table>
@@ -404,6 +405,11 @@ ${this._msgHTML()}
         this._message = null;
         this.element.querySelectorAll(".dsl-c-pane").forEach((x) => (x.hidden = x.dataset.pane !== this.tab));
         this.element.querySelectorAll(".dsl-c-tabbtn").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.pane === this.tab)));
+        return this.refreshLive();
+      }
+      if (has("dsl-crisis-reset")) {
+        await ctrl.resetCrisisValues();
+        this._message = t("DSL.Console.ResetDone");
         return this.refreshLive();
       }
       if (has("dsl-pack-remove")) {

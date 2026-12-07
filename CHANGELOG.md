@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.2.1
+
+- Importing a content pack now starts every metric at the pack's opening values (previously, values edited earlier were kept). Reveals are kept.
+- New **Reset to the pack's starting values** button in the Crisis tab.
+
 ## 3.2.0
 
 - Crisis window split into two tabs: **Dashboard** (integrity, metrics, field reports) and **Consequences**.

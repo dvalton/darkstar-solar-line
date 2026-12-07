@@ -137,11 +137,19 @@ export function createController({ store, isGM, makeId = () => Math.random().toS
       const r = validatePack(raw);
       if (!r.ok) return r;
       const cur = readStored();
-      // Keep values/reveals for ids that still exist; new metrics start at their initial value.
-      await store.private.write(normalizePrivate({ ...cur, pack: r.pack }));
+      // Importing starts the crisis from the pack's opening values; GM reveals are kept.
+      await store.private.write(normalizePrivate({ ...cur, pack: r.pack, crisis: { values: {}, reveal: cur.crisis?.reveal ?? {} } }));
       await this.syncCrisis();
       await this.syncFreeman();
       return r;
+    },
+    /** Back to the pack's opening values (reveals untouched). */
+    async resetCrisisValues() {
+      gmOnly();
+      const cur = readStored();
+      if (!cur.pack) return;
+      await store.private.write(normalizePrivate({ ...cur, crisis: { values: {}, reveal: cur.crisis?.reveal ?? {} } }));
+      await this.syncCrisis();
     },
     async removePack() {
       gmOnly();

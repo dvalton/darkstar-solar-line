@@ -160,3 +160,19 @@ describe("integrity and breaking point", () => {
     assert.doesNotMatch(c, /dsl-metric /);
   });
 });
+
+describe("import resets the crisis to the pack's opening values", () => {
+  test("re-import and reset restore initial values; reveals stay", async () => {
+    const srv = createServer();
+    const gm = srv.session("gm", { gm: true });
+    await gm.ctrl.importPack(samplePack());
+    await gm.ctrl.setMetric("morale", 12);
+    await gm.ctrl.setCrisisReveal("low-morale", true);
+    await gm.ctrl.importPack(samplePack());
+    assert.equal(gm.ctrl.crisisPublished().metrics[0].value, 70);
+    assert.equal(gm.ctrl.crisisState().reveal["low-morale"], true);
+    await gm.ctrl.setMetric("morale", 12);
+    await gm.ctrl.resetCrisisValues();
+    assert.equal(gm.ctrl.crisisPublished().metrics[0].value, 70);
+  });
+});

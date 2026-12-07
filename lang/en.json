@@ -255,7 +255,7 @@
       "PackImport": "Import content pack (.json)",
       "PackRemove": "Remove pack",
       "PackInvalid": "Content pack rejected: {errors}",
-      "PackOk": "Content pack imported. The Crisis dashboard now shows the Collective's state.",
+      "PackOk": "Content pack imported. Metrics start at the pack's opening values; reveals were kept.",
       "PackRemoved": "Content pack removed from private storage.",
       "MetricsHead": "Metrics — exact values; the Crisis dashboard follows them live",
       "MetricCol": "Metric",
@@ -272,7 +272,9 @@
       "RevealItem": "Revealed",
       "GmNote": "GM note",
       "LiveNote": "Players see these changes as soon as you make them.",
-      "IntegrityLine": "Collective integrity {score}% · breaking point {bp}% (set in the content pack)"
+      "IntegrityLine": "Collective integrity {score}% · breaking point {bp}% (set in the content pack)",
+      "ResetValues": "Reset to the pack's starting values",
+      "ResetDone": "Metrics reset to the pack's starting values. Reveals were kept."
     },
     "Dsc": {
       "Title": "Darkstar Collective integrity · published signals",
