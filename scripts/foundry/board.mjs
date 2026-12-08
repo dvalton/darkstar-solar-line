@@ -46,6 +46,7 @@ export function createBoardClass({ ctrl, section }) {
     }
 
     _onRender() {
+      if (crisis) this._contactsButton();
       if (this._listening === this.element) return;
       this._listening = this.element;
       this.element.addEventListener("click", (ev) => {
@@ -54,6 +55,21 @@ export function createBoardClass({ ctrl, section }) {
         this.tab = b.dataset.tab;
         this.refresh();
       });
+    }
+
+    /** A header button to the Campaign Setting's Contact Index, when that module is active. */
+    _contactsButton() {
+      const api = game.modules.get("darkstar-campaign-setting");
+      const header = this.window?.header ?? this.element?.querySelector(".window-header");
+      if (!api?.active || !api.api?.contacts || !header || header.querySelector(".dsl-contacts")) return;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "header-control icon fa-solid fa-address-book dsl-contacts";
+      b.dataset.tooltip = game.i18n.localize("DSL.Board.Contacts");
+      b.setAttribute("aria-label", b.dataset.tooltip);
+      b.addEventListener("click", (ev) => { ev.stopPropagation(); api.api.contacts.open(); });
+      const close = header.querySelector("[data-action='close']");
+      header.insertBefore(b, close ?? null);
     }
 
     /** Live update without rebuilding the window. */

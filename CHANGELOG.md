@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.3.0
+
+- Crisis window: a header button opens the Contact Index of the Darkstar Campaign Setting (1.3.0 or later), shown only when that module is active.
+
 ## 3.2.1
 
 - Importing a content pack now starts every metric at the pack's opening values (previously, values edited earlier were kept). Reveals are kept.
