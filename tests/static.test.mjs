@@ -101,6 +101,14 @@ test("the starfield drifts left, so its left edge never opens a gap", () => {
   assert.match(frame, /translateX\(-518px\)/);
 });
 
+test("field-kit items override Foundry's button layout (centred content, fixed height)", () => {
+  const css = readFileSync(join(ROOT, "styles/solar-line.css"), "utf8");
+  const rule = css.match(/\.dsl-root \.dsl-menu \.dsl-menu-item,[\s\S]*?\{([\s\S]*?)\}/)[1];
+  for (const decl of ["display: grid !important", "justify-content: start !important", "height: auto !important", "text-align: left !important"]) {
+    assert.ok(rule.includes(decl), decl);
+  }
+});
+
 test("the collapsed pill is not under inline-size containment (it would render 0 px wide)", () => {
   const css = readFileSync(join(ROOT, "styles/solar-line.css"), "utf8");
   assert.match(css, /\.dsl-strip\.dsl-collapsed \{[^}]*container-type: normal/);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.4.1
+
+- Field kit: items keep their layout (icon on the left, name and description left-aligned, even height) instead of picking up Foundry's centred button style.
+
 ## 3.4.0
 
 - **Field kit**: the Crisis and Freeman buttons on the strip become one ☰ menu with every tool the party can open, under operation names: Cutout Ledger (Contact Index), Red Horizon (Crisis dashboard), Photon Clock (light-delay calculator), Quartermaster Drop (equipment retrieval), Free the Freeman and Overwatch Link (tactical net). The Campaign Setting tools appear only when that module is active.

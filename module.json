@@ -2,7 +2,7 @@
   "id": "darkstar-solar-line",
   "title": "Darkstar: Solar Line",
   "description": "An observatory strip above the map: the stranglet's approach to the Sun and, after impact, the solar structure left before planetary ejection. Two independent audience selectors (party and GM), explicit publishing, minimal public projection, and a canon timeline computed from the 2505 launch. Includes Crisis and Free the Freeman player dashboards driven by a private GM content pack.",
-  "version": "3.4.0",
+  "version": "3.4.1",
   "authors": [
     {
       "name": "dvalton",
@@ -14,7 +14,7 @@
   "readme": "https://github.com/dvalton/darkstar-solar-line#readme",
   "license": "https://github.com/dvalton/darkstar-solar-line/blob/main/LICENSE",
   "manifest": "https://github.com/dvalton/darkstar-solar-line/releases/latest/download/module.json",
-  "download": "https://github.com/dvalton/darkstar-solar-line/releases/download/v3.4.0/darkstar-solar-line.zip",
+  "download": "https://github.com/dvalton/darkstar-solar-line/releases/download/v3.4.1/darkstar-solar-line.zip",
   "compatibility": {
     "minimum": "14"
   },
