@@ -4,7 +4,7 @@ A Foundry VTT v14 module (`darkstar-solar-line`) that puts an observatory strip 
 
 - **before impact:** how long until the stranglet reaches the Sun, according to what the party knows;
 - **after impact:** how much of the Sun's structure remains before the planets are ejected (a fictional premise, modelled linearly);
-- **Crisis** and **Free the Freeman:** two player dashboards, each with its own button on the strip. Crisis shows what the characters perceive of the Darkstar Collective's state (gauges, countdowns, live metrics, consequences); Free the Freeman tracks keys and breadcrumbs. Content comes from a private content pack the GM imports.
+- **Crisis** and **Free the Freeman:** two player dashboards, opened from the field-kit menu on the strip (as Red Horizon and Free the Freeman). Crisis shows what the characters perceive of the Darkstar Collective's state (gauges, countdowns, live metrics, consequences); Free the Freeman tracks keys and breadcrumbs. Content comes from a private content pack the GM imports.
 
 Knowledge is shared by the whole party. The GM has a separate private view. The two audience selectors are independent.
 
