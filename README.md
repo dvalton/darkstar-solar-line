@@ -12,6 +12,10 @@ Knowledge is shared by the whole party. The GM has a separate private view. The 
 
 ---
 
+## Field kit
+
+The ☰ button on the strip opens the **field kit**, every tool the party can open, under its operation name: **Cutout Ledger** (Contact Index), **Red Horizon** (Crisis dashboard), **Photon Clock** (light-delay calculator), **Quartermaster Drop** (equipment retrieval), **Free the Freeman** and **Overwatch Link** (tactical net). Cutout Ledger, Photon Clock, Quartermaster Drop and Overwatch Link come from the Darkstar Campaign Setting and appear only when that module is active; Red Horizon and Free the Freeman appear once the content pack is imported.
+
 ## 1. Installation
 
 In Foundry: **Add-on Modules › Install Module › Manifest URL**:
@@ -44,7 +48,7 @@ Open the console with the ⚙ button on the strip (GM only), from *Configure Set
 
 | State | The party reads | Required to publish |
 |---|---|---|
-| No forecast | "Solar approach · no arrival forecast". Directional flow only: no scale, position, percentage, date, window or countdown. | nothing |
+| No forecast | Label "Perihelion watch", reading "Solar approach · no arrival forecast". Directional flow only: no scale, position, percentage, date, window or countdown. | nothing |
 | Forecast | "Estimated arrival · between X and Y days"; then "Inside the forecast window" and "Window closed · unconfirmed". | window start and end (approach reference optional) |
 | Exact date | "Impact in …" with the date, a countdown and, if a reference is disclosed, the stranglet's position. At zero: "Deadline reached · awaiting confirmation". Optional "Next: <milestone> in …". | impact instant |
 | Impact occurred | "Solar structure state": "Remaining structure: X% · ejection in Y"; at 0%: "Ejection threshold reached". | impact + ejection (instant or duration); **the current instant must be ≥ impact** |
@@ -167,7 +171,7 @@ Use a **test world**, one browser for the GM and **another browser or profile** 
   - Check light and dark maps, Tab/Enter/Esc, ▴ collapse, *Strip vertical offset* and *Animated effects*.
   - With the calendar clock running, the Sun surface must keep turning and the corona pulsing.
 - **J. Late login.** Close the GM browser, advance time, and log in as a player: the last publication shows, recomputed for now, with no replayed effects.
-- **K. Crisis / Freeman.** Import the pack: the Crisis button appears for players with all indicators normal. Change a metric: the player's dashboard updates; an unrevealed consequence shows [Unknown]. Freeman locked shows the blurred panel and the teaser; unlocked shows revealed items and [Unknown] placeholders.
+- **K. Crisis / Freeman.** Import the pack: Red Horizon (Crisis) appears in the field-kit menu for players with all indicators normal. Change a metric: the player's dashboard updates; an unrevealed consequence shows [Unknown]. Freeman locked shows the blurred panel and the teaser; unlocked shows revealed items and [Unknown] placeholders.
 
 ## 7. Foundry builds (14.370 → 14.371)
 

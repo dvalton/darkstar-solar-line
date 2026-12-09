@@ -13,6 +13,7 @@ const ROOT_ID = "darkstar-solar-line-hud";
 
 export class SolarLineHud {
   constructor({ ctrl, time, openConsole, openCrisis, openFreeman }) {
+    this.menuOpen = false;
     this.ctrl = ctrl;
     this.time = time;
     this.openConsole = openConsole;
@@ -36,13 +37,20 @@ export class SolarLineHud {
     this.root = root;
     root.addEventListener("click", (ev) => this._click(ev));
     root.addEventListener("keydown", (ev) => {
-      if (ev.key === "Escape" && this.open) {
-        this.open = false;
+      if (ev.key === "Escape" && (this.open || this.menuOpen)) {
+        if (this.menuOpen) this.menuOpen = false;
+        else this.open = false;
         this.schedule();
         ev.stopPropagation();
       }
     });
     window.addEventListener("resize", () => this.position());
+    document.addEventListener("pointerdown", (ev) => {
+      if (this.menuOpen && !this.root.contains(ev.target)) {
+        this.menuOpen = false;
+        this.schedule();
+      }
+    }, true);
     if (typeof ResizeObserver === "function") {
       const obs = new ResizeObserver(() => this.position());
       for (const sel of ["#ui-middle", "#ui-right", "#sidebar", "#scene-navigation", "#navigation"]) {
@@ -89,7 +97,11 @@ export class SolarLineHud {
       badges.push(pub ? t("DSL.Hud.GmBadge", { state: stateName(pub.state) }) : t("DSL.Hud.GmBadgeNothing"));
       if (!visibleToParty()) badges.push(t("DSL.Hud.HiddenBadge"));
     }
+    const tools = this.kit({ crisis, freeman });
+    if (!tools.length) this.menuOpen = false;
     const html = renderStrip(model, {
+      tools,
+      menuOpen: this.menuOpen,
       id: "dsl-hud",
       open: this.open,
       collapsed: game.settings.get(MOD, "collapsed"),
@@ -110,10 +122,53 @@ export class SolarLineHud {
     this.position();
   }
 
+  /** The tools in the field-kit menu: this module's boards and the Campaign Setting's tools, when active. */
+  kit({ crisis, freeman }) {
+    const dcs = game.modules?.get?.("darkstar-campaign-setting");
+    const api = dcs?.active ? dcs.api : null;
+    const item = (id) => ({ id, name: t(`DSL.Menu.${id}`), sub: t(`DSL.Menu.${id}Sub`) });
+    const out = [];
+    if (api?.contacts) out.push(item("contacts"));
+    if (crisis) out.push(item("crisis"));
+    if (api?.lightLag) out.push(item("lightlag"));
+    if (api?.retrieval) out.push(item("retrieval"));
+    if (freeman) out.push({ ...item("freeman"), sub: "" });
+    if (api?.contacts?.openNet) out.push(item("net"));
+    return out;
+  }
+
+  runTool(id) {
+    const api = game.modules?.get?.("darkstar-campaign-setting")?.api;
+    const run = {
+      contacts: () => api?.contacts?.open(),
+      net: () => api?.contacts?.openNet(),
+      crisis: () => this.openCrisis?.(),
+      freeman: () => this.openFreeman?.(),
+      lightlag: () => api?.lightLag?.(),
+      retrieval: () => api?.retrieval?.()
+    }[id];
+    try {
+      run?.();
+    } catch (err) {
+      console.error(`Darkstar: Solar Line | could not open ${id}`, err);
+    }
+  }
+
   _click(ev) {
     const b = ev.target.closest("button");
     if (!b || !this.root.contains(b)) return;
     const has = (c) => b.classList.contains(c);
+    if (has("dsl-menu-btn")) {
+      this.menuOpen = !this.menuOpen;
+      this.schedule();
+      return;
+    }
+    if (has("dsl-menu-item")) {
+      this.menuOpen = false;
+      this.schedule();
+      this.runTool(b.dataset.tool);
+      return;
+    }
     if (has("dsl-read")) {
       this.open = !this.open;
       this.schedule();

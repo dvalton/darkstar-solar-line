@@ -88,6 +88,19 @@ test("styles are isolated, local-only, and every animation can be turned off", (
   }
 });
 
+test("keyframe names are unique (a later duplicate silently overrides the first)", () => {
+  const css = readFileSync(join(ROOT, "styles/solar-line.css"), "utf8");
+  const names = [...css.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]);
+  const dup = names.filter((n, i) => names.indexOf(n) !== i);
+  assert.deepEqual(dup, []);
+});
+
+test("the starfield drifts left, so its left edge never opens a gap", () => {
+  const css = readFileSync(join(ROOT, "styles/solar-line.css"), "utf8");
+  const frame = css.match(/@keyframes dsl-drift \{([\s\S]*?)\n\}/)[1];
+  assert.match(frame, /translateX\(-518px\)/);
+});
+
 test("the collapsed pill is not under inline-size containment (it would render 0 px wide)", () => {
   const css = readFileSync(join(ROOT, "styles/solar-line.css"), "utf8");
   assert.match(css, /\.dsl-strip\.dsl-collapsed \{[^}]*container-type: normal/);

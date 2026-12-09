@@ -1487,7 +1487,7 @@
   inset: 0;
   border-radius: inherit;
   box-shadow: inset 0 0 26px color-mix(in srgb, var(--tone) 35%, transparent);
-  animation: dsl-breathe 3s ease-in-out infinite;
+  animation: dsl-breathe-soft 3s ease-in-out infinite;
   pointer-events: none;
 }
 .dsl-threat-head {
@@ -1704,7 +1704,7 @@
   margin: -35px 0 0 -35px;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(190, 150, 255, 0.55), transparent 70%);
-  animation: dsl-breathe 3.6s ease-in-out infinite;
+  animation: dsl-breathe-soft 3.6s ease-in-out infinite;
 }
 .dsl-core-orb {
   width: 26px;
@@ -1864,7 +1864,7 @@
   inset: -50%;
   background: url("../assets/starfield.webp") 0 0 / 260px auto repeat;
   opacity: 0.18;
-  animation: dsl-drift 30s linear infinite;
+  animation: dsl-drift-panel 30s linear infinite;
 }
 .dsl-veil-box {
   position: relative;
@@ -1952,7 +1952,7 @@
   70% { transform: scale(2.2); opacity: 0.3; }
   100% { transform: scale(1); opacity: 1; }
 }
-@keyframes dsl-breathe {
+@keyframes dsl-breathe-soft {
   0%, 100% { opacity: 0.45; }
   50% { opacity: 1; }
 }
@@ -1963,7 +1963,7 @@
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.12); }
 }
-@keyframes dsl-drift {
+@keyframes dsl-drift-panel {
   to { transform: translate(260px, 130px); }
 }
 @keyframes dsl-flicker {
@@ -2070,3 +2070,43 @@
 .dsl-threat:not(.dsl-active) {
   opacity: 0.72;
 }
+
+
+/* ------------------------------------------------------------------ field kit menu */
+.dsl-burger { display: inline-flex; flex-direction: column; justify-content: center; gap: 2.5px; width: 12px; height: 12px; }
+.dsl-burger i { display: block; height: 1.5px; border-radius: 1px; background: currentColor; transition: transform 0.18s ease, opacity 0.18s ease; }
+.dsl-menu-btn[aria-expanded="true"] { color: var(--dsl-amber); box-shadow: inset 0 0 0 1px rgba(255, 201, 138, 0.55) !important; }
+.dsl-menu-btn[aria-expanded="true"] .dsl-burger i:nth-child(1) { transform: translateY(4px) rotate(45deg); }
+.dsl-menu-btn[aria-expanded="true"] .dsl-burger i:nth-child(2) { opacity: 0; }
+.dsl-menu-btn[aria-expanded="true"] .dsl-burger i:nth-child(3) { transform: translateY(-4px) rotate(-45deg); }
+.dsl-menu {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 6; pointer-events: auto;
+  min-width: 240px; padding: 8px; display: grid; gap: 2px;
+  background: linear-gradient(165deg, rgba(22, 26, 38, 0.97), rgba(6, 8, 13, 0.97));
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba(255, 196, 140, 0.22), 0 0 0 2px rgba(0, 0, 0, 0.7), 0 18px 40px rgba(0, 0, 0, 0.65);
+  color: var(--dsl-ink); font-size: 13px;
+  animation: dsl-menu-in 0.16s ease-out;
+}
+.dsl-menu[hidden] { display: none; }
+@keyframes dsl-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.dsl-menu-head { margin: 2px 8px 6px; font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--dsl-amber); }
+.dsl-menu .dsl-menu-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; margin: 0;
+  border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; line-height: 1.2;
+}
+.dsl-menu .dsl-menu-item:hover, .dsl-menu .dsl-menu-item:focus-visible { background: rgba(255, 201, 138, 0.09); outline: none; box-shadow: inset 0 0 0 1px rgba(255, 201, 138, 0.3); }
+.dsl-menu-ic { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--dsl-amber); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.dsl-menu-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dsl-menu-name { font-weight: 600; letter-spacing: 0.02em; }
+.dsl-menu-sub { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dsl-ink-2); }
+@media (prefers-reduced-motion: reduce) { .dsl-menu { animation: none; } .dsl-burger i { transition: none; } }

@@ -26,7 +26,7 @@
       "worldHours": "{h} h"
     },
     "Hud": {
-      "LabelApproach": "Solar approach",
+      "LabelApproach": "Perihelion watch",
       "LabelStructure": "Solar structure state",
       "NoForecast": "Solar approach · no arrival forecast",
       "Between": "Estimated arrival · between {min} and {max} {unit}",
@@ -364,6 +364,22 @@
       "Strained": "Strained",
       "Critical": "Critical",
       "Contacts": "Contact Index (Darkstar Campaign Setting)"
+    },
+    "Menu": {
+      "Open": "Field kit",
+      "Title": "Field kit",
+      "contacts": "Cutout Ledger",
+      "contactsSub": "Contact Index",
+      "crisis": "Red Horizon",
+      "crisisSub": "Crisis dashboard",
+      "lightlag": "Photon Clock",
+      "lightlagSub": "Light-delay calculator",
+      "retrieval": "Quartermaster Drop",
+      "retrievalSub": "Equipment retrieval",
+      "freeman": "Free the Freeman",
+      "freemanSub": "",
+      "net": "Overwatch Link",
+      "netSub": "Tactical net"
     }
   }
 }

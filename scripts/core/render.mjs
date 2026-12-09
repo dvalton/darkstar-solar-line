@@ -82,10 +82,13 @@ export function renderStrip(model, o = {}) {
   const warnings = (model.warnings ?? []).map((w) => `<p class="dsl-warning">${esc(w)}</p>`).join("");
   const rows = (model.detail ?? []).map((r) => `<dt>${esc(r.label)}</dt><dd>${esc(r.value)}</dd>`).join("");
 
+  const kit = o.tools ?? [];
   const tools = [`<button type="button" class="dsl-btn dsl-collapse" aria-label="${esc(t("DSL.Hud.Collapse"))}"><span aria-hidden="true">▴</span></button>`];
-  if (o.crisis) tools.push(`<button type="button" class="dsl-btn dsl-crisis-btn" aria-label="${esc(t("DSL.Board.OpenCrisis"))}">Crisis</button>`);
-  if (o.freeman) tools.push(`<button type="button" class="dsl-btn dsl-freeman-btn" aria-label="${esc(t("DSL.Board.OpenFreeman"))}">Freeman</button>`);
+  if (kit.length) {
+    tools.push(`<button type="button" class="dsl-btn dsl-menu-btn" aria-haspopup="menu" aria-expanded="${o.menuOpen ? "true" : "false"}" aria-controls="${id}-menu" aria-label="${esc(t("DSL.Menu.Open"))}"><span class="dsl-burger" aria-hidden="true"><i></i><i></i><i></i></span></button>`);
+  }
   if (o.isGM) tools.push(`<button type="button" class="dsl-btn dsl-console-btn" aria-label="${esc(t("DSL.Hud.OpenConsole"))}"><span aria-hidden="true">⚙</span></button>`);
+  const menu = kit.length ? renderMenu(kit, { id: `${id}-menu`, open: !!o.menuOpen }) : "";
 
   return `<section class="${classes.join(" ")}" aria-label="${esc(t("DSL.Hud.Region"))}">
 ${renderScene(model.scene, model.sceneText)}
@@ -95,5 +98,23 @@ ${renderScene(model.scene, model.sceneText)}
 </button>
 <div class="dsl-tools">${tools.join("")}</div>
 <div class="dsl-detail" id="${id}-detail"${o.open ? "" : " hidden"}><dl>${rows}</dl>${warnings}</div>
-</section>`;
+</section>${menu}`;
+}
+
+const MENU_GLYPH = {
+  contacts: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.8 4-5.5 7-5.5s5.8 1.7 7 5.5"/>',
+  net: '<circle cx="12" cy="12" r="2.2"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.4 10.4 0 0 0 0 14.8M19.4 4.6a10.4 10.4 0 0 1 0 14.8"/>',
+  crisis: '<path d="M12 3.5 21 19.5H3Z"/><path d="M12 10v4.5M12 17v.5"/>',
+  lightlag: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2.5M9.5 3h5"/>',
+  retrieval: '<path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5Z"/><path d="M4 8.5 12 13l8-4.5M12 13v7"/>',
+  freeman: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.8-1.2"/>'
+};
+
+/** The field-kit dropdown: every tool the party can open, under its operation name. */
+export function renderMenu(kit, { id = "dsl-menu", open = false } = {}) {
+  const items = kit.map((k) => `<button type="button" role="menuitem" class="dsl-menu-item" data-tool="${esc(k.id)}">
+<svg class="dsl-menu-ic" viewBox="0 0 24 24" aria-hidden="true">${MENU_GLYPH[k.id] ?? ""}</svg>
+<span class="dsl-menu-text"><span class="dsl-menu-name">${esc(k.name)}</span>${k.sub ? `<span class="dsl-menu-sub">${esc(k.sub)}</span>` : ""}</span></button>`).join("");
+  return `<nav class="dsl-menu" id="${esc(id)}" role="menu" aria-label="${esc(t("DSL.Menu.Title"))}"${open ? "" : " hidden"}>
+<p class="dsl-menu-head">${esc(t("DSL.Menu.Title"))}</p>${items}</nav>`;
 }

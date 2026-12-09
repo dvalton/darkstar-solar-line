@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.4.0
+
+- **Field kit**: the Crisis and Freeman buttons on the strip become one ☰ menu with every tool the party can open, under operation names: Cutout Ledger (Contact Index), Red Horizon (Crisis dashboard), Photon Clock (light-delay calculator), Quartermaster Drop (equipment retrieval), Free the Freeman and Overwatch Link (tactical net). The Campaign Setting tools appear only when that module is active.
+- The strip's starfield no longer slides right and leaves a black gap at the left edge (two stylesheet animations shared a name; the Sun's corona pulse is restored for the same reason).
+- The approach label now reads "Perihelion watch" instead of repeating "Solar approach".
+
 ## 3.3.0
 
 - Crisis window: a header button opens the Contact Index of the Darkstar Campaign Setting (1.3.0 or later), shown only when that module is active.
