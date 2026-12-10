@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.5.0
+
+- **Field kit: Astrogation.** With the Darkstar System Map active, the ☰ menu opens Astrogation, the 3D map of the Solar System. The map's threat layer reads only the forecast you have published to the party; your private schedule never leaves this module.
+
 ## 3.4.1
 
 - Field kit: items keep their layout (icon on the left, name and description left-aligned, even height) instead of picking up Foundry's centred button style.

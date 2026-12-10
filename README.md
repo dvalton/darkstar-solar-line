@@ -14,7 +14,7 @@ Knowledge is shared by the whole party. The GM has a separate private view. The 
 
 ## Field kit
 
-The ☰ button on the strip opens the **field kit**, every tool the party can open, under its operation name: **Cutout Ledger** (Contact Index), **Red Horizon** (Crisis dashboard), **Photon Clock** (light-delay calculator), **Quartermaster Drop** (equipment retrieval), **Free the Freeman** and **Overwatch Link** (tactical net). Cutout Ledger, Photon Clock, Quartermaster Drop and Overwatch Link come from the Darkstar Campaign Setting and appear only when that module is active; Red Horizon and Free the Freeman appear once the content pack is imported.
+The ☰ button on the strip opens the **field kit**, every tool the party can open, under its operation name: **Cutout Ledger** (Contact Index), **Astrogation** (the 3D System Map), **Red Horizon** (Crisis dashboard), **Photon Clock** (light-delay calculator), **Quartermaster Drop** (equipment retrieval), **Free the Freeman** and **Overwatch Link** (tactical net). Cutout Ledger, Photon Clock, Quartermaster Drop and Overwatch Link come from the Darkstar Campaign Setting and appear only when that module is active; Astrogation comes from the Darkstar System Map and appears only when that module is active (its threat layer shows only the forecast published to the party); Red Horizon and Free the Freeman appear once the content pack is imported.
 
 ## 1. Installation
 

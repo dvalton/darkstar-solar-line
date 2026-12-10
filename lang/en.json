@@ -370,6 +370,8 @@
       "Title": "Field kit",
       "contacts": "Cutout Ledger",
       "contactsSub": "Contact Index",
+      "astrogation": "Astrogation",
+      "astrogationSub": "System map",
       "crisis": "Red Horizon",
       "crisisSub": "Crisis dashboard",
       "lightlag": "Photon Clock",

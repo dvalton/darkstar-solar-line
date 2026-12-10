@@ -10,6 +10,26 @@ import { MOD, visibleToParty } from "./storage.mjs";
 import { patchHTML } from "./patch.mjs";
 
 const ROOT_ID = "darkstar-solar-line-hud";
+const MAP = "darkstar-system-map";
+
+/**
+ * The field-kit menu: this module's boards, the Campaign Setting's tools and the System Map (Astrogation), each only
+ * when it can open. `modules` is game.modules.
+ */
+export function fieldKit(modules, { crisis = false, freeman = false } = {}) {
+  const on = (id) => { const m = modules?.get?.(id); return m?.active ? m.api ?? null : null; };
+  const api = on("darkstar-campaign-setting"), map = on(MAP);
+  const item = (id) => ({ id, name: t(`DSL.Menu.${id}`), sub: t(`DSL.Menu.${id}Sub`) });
+  const out = [];
+  if (api?.contacts) out.push(item("contacts"));
+  if (map?.open) out.push(item("astrogation"));
+  if (crisis) out.push(item("crisis"));
+  if (api?.lightLag) out.push(item("lightlag"));
+  if (api?.retrieval) out.push(item("retrieval"));
+  if (freeman) out.push({ ...item("freeman"), sub: "" });
+  if (api?.contacts?.openNet) out.push(item("net"));
+  return out;
+}
 
 export class SolarLineHud {
   constructor({ ctrl, time, openConsole, openCrisis, openFreeman }) {
@@ -124,23 +144,15 @@ export class SolarLineHud {
 
   /** The tools in the field-kit menu: this module's boards and the Campaign Setting's tools, when active. */
   kit({ crisis, freeman }) {
-    const dcs = game.modules?.get?.("darkstar-campaign-setting");
-    const api = dcs?.active ? dcs.api : null;
-    const item = (id) => ({ id, name: t(`DSL.Menu.${id}`), sub: t(`DSL.Menu.${id}Sub`) });
-    const out = [];
-    if (api?.contacts) out.push(item("contacts"));
-    if (crisis) out.push(item("crisis"));
-    if (api?.lightLag) out.push(item("lightlag"));
-    if (api?.retrieval) out.push(item("retrieval"));
-    if (freeman) out.push({ ...item("freeman"), sub: "" });
-    if (api?.contacts?.openNet) out.push(item("net"));
-    return out;
+    return fieldKit(game.modules, { crisis, freeman });
   }
 
   runTool(id) {
     const api = game.modules?.get?.("darkstar-campaign-setting")?.api;
+    const map = game.modules?.get?.(MAP)?.api;
     const run = {
       contacts: () => api?.contacts?.open(),
+      astrogation: () => map?.open(),
       net: () => api?.contacts?.openNet(),
       crisis: () => this.openCrisis?.(),
       freeman: () => this.openFreeman?.(),

@@ -31,3 +31,16 @@ test("the approach label no longer repeats the reading", () => {
   assert.notEqual(model.label.toLowerCase(), "solar approach");
   assert.ok(!model.main.toLowerCase().startsWith(model.label.toLowerCase()));
 });
+
+test("the field kit lists Astrogation when the System Map is active, and opens nothing it can't", async () => {
+  const { fieldKit } = await import("../scripts/foundry/hud.mjs");
+  const mods = (entries) => new Map(entries);
+  const cs = ["darkstar-campaign-setting", { active: true, api: { contacts: { open() {}, openNet() {} }, lightLag() {}, retrieval() {} } }];
+  const map = ["darkstar-system-map", { active: true, api: { open() {} } }];
+  assert.deepEqual(fieldKit(mods([cs, map]), { crisis: true }).map((x) => x.id), ["contacts", "astrogation", "crisis", "lightlag", "retrieval", "net"]);
+  const a = fieldKit(mods([map])).find((x) => x.id === "astrogation");
+  assert.deepEqual([a.name, a.sub], ["Astrogation", "System map"]);
+  assert.match(renderMenu([a]), /data-tool="astrogation"[\s\S]*<ellipse/, "with its own icon");
+  assert.ok(!fieldKit(mods([cs, ["darkstar-system-map", { active: false, api: { open() {} } }]])).some((x) => x.id === "astrogation"), "inactive map: no item");
+  assert.deepEqual(fieldKit(mods([])), []);
+});
