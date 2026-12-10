@@ -226,4 +226,4 @@ The Sun's surface turns and boils, the corona pulses, the plasma stream flows an
 
 ## License
 
-MIT
+MIT. The bundled IBM Plex fonts (assets/fonts) are under the SIL Open Font License 1.1 (assets/fonts/OFL-LICENSE.txt).

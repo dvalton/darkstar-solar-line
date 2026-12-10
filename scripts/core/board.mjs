@@ -41,6 +41,9 @@ function trendChip(m, hist) {
   return `<span class="dsl-trend dsl-trend--${worse ? "worse" : "better"}">${up ? "▲" : "▼"} ${esc(fmt(Math.abs(m.value - prev)))}</span>`;
 }
 
+/** The Contact Index's padlock, for redacted effects. */
+const LOCK = `<svg class="dsl-lock" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="10.5" width="13" height="9.5" rx="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>`;
+
 /** Redaction bars: fixed widths, independent of the hidden text. */
 const redacted = (n = 3) =>
   `<span class="dsl-redact" aria-hidden="true">${[78, 92, 54, 70].slice(0, n).map((w) => `<i style="--w:${w}%"></i>`).join("")}</span>`;
@@ -118,7 +121,7 @@ function consequenceTile(c) {
   const pipsHTML = Array.from({ length: c.maxLevel }, (_, i) => `<i class="${i < c.level ? "on" : ""}"></i>`).join("");
   let body;
   const effects = `<span class="dsl-effects-label">${esc(t("DSL.Board.Effects"))}</span>`;
-  if (!c.revealed) body = `${effects}<div class="dsl-classified">${redacted(2)}<span class="dsl-stamp">${esc(t("DSL.Board.Unknown"))}</span></div>`;
+  if (!c.revealed) body = `${effects}<div class="dsl-classified">${redacted(2)}<span class="dsl-stamp">${LOCK}${esc(t("DSL.Board.Unknown"))}</span></div>`;
   else {
     body = `${effects}<ol class="dsl-levels">${(c.levels ?? [])
       .map((l, i) => `<li class="${i + 1 === c.level ? "dsl-current" : i + 1 < c.level ? "dsl-past" : ""}"><span class="dsl-level-name">${esc(l.name)}</span> ${esc(l.text)}</li>`)
@@ -161,7 +164,7 @@ export function renderCrisisBoard({ crisis = null, reports = [], tab = "dashboar
   const ordered = [...crisis.consequences].sort((a, b) => b.level / (b.maxLevel || 1) - a.level / (a.maxLevel || 1));
   const current = tab === "consequences" ? "consequences" : "dashboard";
   const tabBtn = (id, label) => `<button type="button" role="tab" class="dsl-board-tab" data-tab="${id}" aria-selected="${current === id}">${label}</button>`;
-  const nav = `<nav class="dsl-board-tabs" role="tablist">
+  const nav = `<nav class="dsl-board-tabs dsl-seg" role="tablist">
 ${tabBtn("dashboard", esc(t("DSL.Board.TabDashboard")))}
 ${tabBtn("consequences", `${esc(t("DSL.Board.TabConsequences"))} <span class="dsl-tab-count dsl-tone--${active.length ? wt : "idle"}">${active.length}</span>`)}
 </nav>`;

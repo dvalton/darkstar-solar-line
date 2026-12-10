@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.6.0
+
+- **Red Horizon and Free the Freeman in the Darkstar terminal look**, the same as the Contact Index and Astrogation: condensed type with mono labels (IBM Plex, bundled), a deep-space panel, thin lines, ice accents and corner brackets. The tabs are a segmented switch; the integrity panel reads like a dossier header; field reports run in a thin mono strip; indicators and consequences are cards like the Contact Index's; effects not yet worked out are redacted with the Contact Index's padlock bars. Data, rules and secrets are unchanged.
+
 ## 3.5.1
 
 - **The strip doesn't name the stranglet before an exact date.** Its screen-reader description says "Unknown incoming object" with no forecast or a forecast window, and "Stranglet" from the exact date on. The animation setting's hint no longer names it either.

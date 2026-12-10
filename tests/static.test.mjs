@@ -73,7 +73,9 @@ test("every DSL.* key used in code exists in en.json", () => {
 
 test("styles are isolated, local-only, and every animation can be turned off", () => {
   const css = readFileSync(join(ROOT, "styles/solar-line.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  const noFrames = css.replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "");
+  // bundled fonts: their own family names, never a global one
+  for (const [, fam] of css.matchAll(/@font-face\s*\{[^}]*font-family:\s*"([^"]+)"/g)) assert.match(fam, /^DSL /, `font family ${fam}`);
+  const noFrames = css.replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "").replace(/@font-face\s*\{[^}]*\}/g, "");
   const blocks = noFrames.replace(/@(media|container)[^{]+\{/g, "").split("}").map((b) => b.split("{")[0].trim()).filter(Boolean);
   for (const sel of blocks.flatMap((b) => b.split(","))) {
     const s = sel.trim();

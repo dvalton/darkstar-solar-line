@@ -2151,3 +2151,141 @@
 .dsl-menu-name { font-weight: 600; letter-spacing: 0.02em; }
 .dsl-menu-sub { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dsl-ink-2); }
 @media (prefers-reduced-motion: reduce) { .dsl-menu { animation: none; } .dsl-burger i { transition: none; } }
+
+
+/* ==========================================================================
+ * Player panels (Red Horizon, Free the Freeman): the Darkstar terminal look shared with the Contact Index and
+ * Astrogation. Condensed sans and mono labels (IBM Plex, OFL, bundled), deep-space panel, 1 px lines, ice accents,
+ * corner brackets; tones keep their meaning. These rules come last and only touch the two board windows.
+ * ========================================================================== */
+@font-face { font-family: "DSL Sans"; font-weight: 400; font-display: swap; src: url("../assets/fonts/ibm-plex-sans-condensed-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212; }
+@font-face { font-family: "DSL Sans"; font-weight: 400; font-display: swap; src: url("../assets/fonts/ibm-plex-sans-condensed-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02AF, U+1E00-1EFF; }
+@font-face { font-family: "DSL Sans"; font-weight: 500; font-display: swap; src: url("../assets/fonts/ibm-plex-sans-condensed-latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "DSL Sans"; font-weight: 600; font-display: swap; src: url("../assets/fonts/ibm-plex-sans-condensed-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "DSL Sans"; font-weight: 600; font-display: swap; src: url("../assets/fonts/ibm-plex-sans-condensed-latin-ext-600-normal.woff2") format("woff2"); unicode-range: U+0100-02AF, U+1E00-1EFF; }
+@font-face { font-family: "DSL Mono"; font-weight: 400; font-display: swap; src: url("../assets/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "DSL Mono"; font-weight: 500; font-display: swap; src: url("../assets/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+
+.dsl-board-app {
+  --dsl-space: #04060a; --dsl-ink: #eef1f6; --dsl-ink-2: #9aa5b8; --dsl-ink-3: #66728a; --dsl-ice: #9fd6ff;
+  --dsl-ice-dim: rgba(159, 214, 255, 0.14); --dsl-amber: #ffc98a;
+  --dsl-line: rgba(150, 175, 215, 0.14); --dsl-line-2: rgba(150, 175, 215, 0.26);
+  --dsl-card: linear-gradient(160deg, rgba(26, 33, 48, 0.92), rgba(12, 16, 25, 0.92));
+  --dsl-sans: "DSL Sans", "IBM Plex Sans Condensed", "Roboto Condensed", var(--font-primary, sans-serif);
+  --dsl-mono: "DSL Mono", "IBM Plex Mono", ui-monospace, monospace;
+  background: var(--dsl-space); border: 1px solid var(--dsl-line-2); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); color: var(--dsl-ink);
+}
+.dsl-board-app .window-header { background: transparent; border-bottom: 1px solid var(--dsl-line); color: var(--dsl-ink-2);
+  font-family: var(--dsl-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
+.dsl-board-app .window-content,
+.dsl-board-app--freeman .window-content {
+  background: radial-gradient(120% 50% at 20% 0%, rgba(159, 214, 255, 0.06), transparent 60%), linear-gradient(rgba(4, 6, 10, 0.78), rgba(4, 6, 10, 0.78)),
+    url("../assets/starfield.webp") 0 0 / 518px auto repeat, var(--dsl-space);
+}
+.dsl-board-app .dsl-board { padding: 14px 18px 20px; font-family: var(--dsl-sans); font-size: 14px; line-height: 1.45; }
+.dsl-board-app .dsl-board *, .dsl-board-app .dsl-board *::before, .dsl-board-app .dsl-board *::after { box-sizing: border-box; }
+.dsl-board-app .dsl-board h3 { display: flex; align-items: center; gap: 10px; margin: 20px 0 8px; font-family: var(--dsl-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.18em; color: var(--dsl-ink-2); }
+.dsl-board-app .dsl-board h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--dsl-line-2), transparent); }
+.dsl-board-app .dsl-eyebrow { font-family: var(--dsl-mono); font-size: 10.5px; letter-spacing: 0.16em; color: var(--dsl-ink-3); }
+.dsl-board-app .dsl-led { width: 6px; height: 6px; animation: none; box-shadow: 0 0 6px var(--tone); }
+
+/* corner brackets, as on the Contact Index's cards */
+.dsl-board-app :is(.dsl-hero, .dsl-metric, .dsl-threat, .dsl-fm-hero, .dsl-key, .dsl-crumb-card) { position: relative; }
+.dsl-board-app :is(.dsl-hero, .dsl-metric, .dsl-threat, .dsl-fm-hero)::after {
+  content: ""; position: absolute; inset: auto 5px 5px auto; width: 9px; height: 9px; border: solid var(--dsl-line-2); border-width: 0 1px 1px 0; border-radius: 0;
+  background: none; box-shadow: none; opacity: 1; animation: none; transform: none; pointer-events: none; }
+
+/* tabs: a segmented switch like Astrogation's scale toggle */
+.dsl-board-app .dsl-board-tabs.dsl-seg { display: inline-flex; gap: 2px; margin: 0 0 14px; padding: 3px; border: 1px solid var(--dsl-line-2); border-radius: 7px; background: rgba(4, 6, 10, 0.6); }
+.dsl-board-app .dsl-board-tab { display: inline-flex; align-items: center; gap: 8px; width: auto; height: auto; min-height: 0; margin: 0; padding: 6px 14px; border: 0; border-radius: 5px; background: transparent; box-shadow: none; opacity: 1;
+  font-family: var(--dsl-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dsl-ink-2); line-height: 1.4; cursor: pointer; }
+.dsl-board-app .dsl-board-tab:hover { color: var(--dsl-ink); }
+.dsl-board-app .dsl-board-tab[aria-selected="true"] { background: var(--dsl-ice-dim); color: var(--dsl-ink); box-shadow: inset 0 0 0 1px rgba(159, 214, 255, 0.3); font-weight: 500; }
+.dsl-board-app .dsl-tab-count { display: inline-block; min-width: 18px; padding: 0 6px; border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent); border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 12%, transparent); color: var(--tone); font-size: 10px; letter-spacing: 0.06em; text-align: center; line-height: 1.5; }
+
+/* hero: a dossier header */
+.dsl-board-app .dsl-hero { gap: 20px; padding: 16px 18px; border: 1px solid var(--dsl-line); border-left: 2px solid var(--tone); border-radius: 10px; background: var(--dsl-card); box-shadow: none; }
+.dsl-board-app .dsl-hero.dsl-broken { box-shadow: 0 0 0 1px color-mix(in srgb, var(--tone) 30%, transparent); }
+.dsl-board-app .dsl-status { font-family: var(--dsl-sans); font-size: 26px; font-weight: 600; line-height: 1.1; text-shadow: none; }
+.dsl-board-app .dsl-hero-sub { margin: 4px 0 10px; color: var(--dsl-ink-2); font-size: 13px; }
+.dsl-board-app .dsl-bp-chip { display: inline-flex; align-items: center; margin: 6px 0 0; padding: 1px 8px; border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent); border-radius: 3px;
+  background: color-mix(in srgb, var(--tone) 10%, rgba(4, 6, 10, 0.9)); color: var(--tone); font-family: var(--dsl-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.6; }
+.dsl-board-app .dsl-hero-bars { gap: 3px; height: 6px; }
+.dsl-board-app .dsl-hero-bars span { height: 4px; border-radius: 1px; background: rgba(150, 175, 215, 0.16); }
+.dsl-board-app .dsl-hero-bars i { border-radius: 1px; box-shadow: 0 0 6px color-mix(in srgb, var(--tone) 60%, transparent); }
+.dsl-board-app .dsl-hero-scan { background: linear-gradient(90deg, transparent, rgba(159, 214, 255, 0.05), transparent); }
+.dsl-board-app .dsl-ring > i { width: 2px; height: 10px; margin: -5px 0 0 -1px; border-radius: 1px; }
+.dsl-board-app .dsl-ring-core { background: radial-gradient(circle, rgba(159, 214, 255, 0.06), transparent 70%); }
+.dsl-board-app .dsl-ring-core strong { font-family: var(--dsl-sans); font-weight: 600; font-size: 30px; }
+.dsl-board-app .dsl-ring-core small { font-family: var(--dsl-mono); font-size: 11px; }
+
+/* field reports: a thin mono strip */
+.dsl-board-app .dsl-ticker { margin-top: 12px; border: 0; border-top: 1px solid var(--dsl-line); border-bottom: 1px solid var(--dsl-line); border-radius: 0; background: rgba(4, 6, 10, 0.5); }
+.dsl-board-app .dsl-ticker-tag { font-family: var(--dsl-mono); font-size: 10px; letter-spacing: 0.18em; color: var(--dsl-ice); background: var(--dsl-space); border-right: 1px solid var(--dsl-line); }
+.dsl-board-app .dsl-tick-item { font-family: var(--dsl-mono); font-size: 12px; color: var(--dsl-ink-2); letter-spacing: 0.02em; }
+
+/* metric cards: Contact Index cards */
+.dsl-board-app .dsl-metrics { gap: 10px; margin-top: 14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.dsl-board-app .dsl-metric { padding: 12px 14px 12px; border: 1px solid var(--dsl-line); border-radius: 10px; background: var(--dsl-card); }
+.dsl-board-app .dsl-metric::before { inset: 5px auto auto 5px; width: 9px; height: 9px; background: none; border: solid var(--dsl-line-2); border-width: 1px 0 0 1px; opacity: 1; }
+.dsl-board-app .dsl-metric:hover { border-color: rgba(159, 214, 255, 0.35); }
+.dsl-board-app .dsl-metric header { justify-items: start; gap: 4px; }
+.dsl-board-app .dsl-metric-name { font-family: var(--dsl-sans); font-size: 15px; font-weight: 600; color: var(--dsl-ink); }
+.dsl-board-app .dsl-band { display: inline-flex; align-items: center; align-self: flex-start; padding: 1px 7px; border: 1px solid color-mix(in srgb, var(--tone) 60%, transparent); border-radius: 3px;
+  background: color-mix(in srgb, var(--tone) 12%, rgba(4, 6, 10, 0.9)); font-family: var(--dsl-mono); font-size: 9.5px; font-weight: 500; letter-spacing: 0.16em; }
+.dsl-board-app .dsl-band .dsl-led { display: none; }
+.dsl-board-app :is(.dsl-gauge-value, .dsl-big strong) { font-family: var(--dsl-sans); font-weight: 600; }
+.dsl-board-app :is(.dsl-gauge-value small, .dsl-big small, .dsl-count-unit) { font-family: var(--dsl-mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dsl-ink-2); }
+.dsl-board-app .dsl-digit { font-family: var(--dsl-mono); font-weight: 500; border: 1px solid var(--dsl-line-2); border-radius: 4px; background: rgba(4, 6, 10, 0.7); box-shadow: none; }
+.dsl-board-app .dsl-trend { font-family: var(--dsl-mono); font-size: 10px; letter-spacing: 0.06em; border-radius: 999px; }
+.dsl-board-app .dsl-spark-line { stroke-width: 1.2; }
+.dsl-board-app .dsl-metric-desc { color: var(--dsl-ink-2); font-size: 12.5px; }
+.dsl-board-app .dsl-metric footer { border-top: 1px solid var(--dsl-line); padding-top: 8px; }
+
+/* consequences: dossier sections, redacted like the Contact Index */
+.dsl-board-app .dsl-threats-intro { margin: 0 0 12px; color: var(--dsl-ink-2); font-size: 13px; }
+.dsl-board-app .dsl-threats ul { gap: 10px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.dsl-board-app .dsl-threat { padding: 12px 14px 14px; border: 1px solid var(--dsl-line); border-radius: 10px; background: var(--dsl-card); }
+.dsl-board-app .dsl-threat.dsl-active { border-color: color-mix(in srgb, var(--tone) 40%, var(--dsl-line)); border-left: 2px solid var(--tone); }
+.dsl-board-app .dsl-threat.dsl-active::before { display: none; }
+.dsl-board-app .dsl-threat-sys { display: inline-block; padding: 1px 7px; border: 1px solid color-mix(in srgb, var(--dsl-ink-3) 55%, transparent); border-radius: 999px;
+  color: var(--dsl-ink-2); font-family: var(--dsl-mono); font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; }
+.dsl-board-app .dsl-threat-pips i { width: 14px; height: 4px; border-radius: 1px; background: rgba(150, 175, 215, 0.16); }
+.dsl-board-app .dsl-threat-pips i.on { background: var(--tone); box-shadow: 0 0 6px color-mix(in srgb, var(--tone) 60%, transparent); }
+.dsl-board-app .dsl-threat-name { margin-top: 8px; font-family: var(--dsl-sans); font-size: 16px; font-weight: 600; color: var(--dsl-ink); }
+.dsl-board-app .dsl-state { font-family: var(--dsl-mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--tone); }
+.dsl-board-app .dsl-effects-label { display: flex; align-items: center; gap: 10px; margin: 12px 0 6px; font-family: var(--dsl-mono); font-size: 10px; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--dsl-ink-2); }
+.dsl-board-app .dsl-effects-label::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--dsl-line-2), transparent); }
+.dsl-board-app .dsl-levels li { border-left: 1px solid var(--dsl-line-2); padding: 2px 0 2px 10px; color: var(--dsl-ink-2); }
+.dsl-board-app .dsl-levels .dsl-current { border-left: 2px solid var(--tone); color: var(--dsl-ink); background: color-mix(in srgb, var(--tone) 6%, transparent); }
+.dsl-board-app .dsl-level-name { font-family: var(--dsl-mono); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dsl-ink); }
+.dsl-board-app .dsl-classified { position: relative; padding: 4px 0; }
+.dsl-board-app .dsl-redact { display: grid; gap: 6px; }
+.dsl-board-app .dsl-redact i { display: block; height: 12px; width: var(--w); border-radius: 2px; background: repeating-linear-gradient(135deg, #080b11 0 7px, #0e131c 7px 14px); border: 1px solid rgba(150, 175, 215, 0.1); box-shadow: none; }
+.dsl-board-app .dsl-redact i::after { display: none; }
+.dsl-board-app .dsl-stamp { position: absolute; top: 50%; left: 12px; right: auto; transform: translateY(-50%); display: inline-flex; gap: 6px; align-items: center; padding: 1px 8px;
+  border: 1px solid var(--dsl-line); border-radius: 3px; background: var(--dsl-space); color: var(--dsl-ink-3); box-shadow: none; text-shadow: none;
+  font-family: var(--dsl-mono); font-size: 9.5px; font-weight: 400; letter-spacing: 0.2em; text-transform: uppercase; rotate: none; animation: none; }
+.dsl-board-app .dsl-lock { width: 11px; height: 11px; flex: none; }
+.dsl-board-app .dsl-unknown { font-family: var(--dsl-mono); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--dsl-ink-3); }
+
+/* no feed */
+.dsl-board-app .dsl-nofeed p { font-family: var(--dsl-mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dsl-ink-2); }
+
+/* Free the Freeman: same panels; keys and the trail as dossier entries */
+.dsl-board-app .dsl-fm-hero { gap: 20px; padding: 16px 18px; border: 1px solid var(--dsl-line); border-left: 2px solid var(--dsl-ice); border-radius: 10px; background: var(--dsl-card); }
+.dsl-board-app .dsl-fm-hero h2 { font-family: var(--dsl-sans); font-size: 26px; font-weight: 600; line-height: 1.1; letter-spacing: 0; text-shadow: none; color: var(--dsl-ink); }
+.dsl-board-app .dsl-fm-stat { font-family: var(--dsl-mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dsl-ink-2); }
+.dsl-board-app .dsl-seg i { border-radius: 1px; }
+.dsl-board-app .dsl-seg i.on { background: var(--dsl-ice); box-shadow: 0 0 6px rgba(159, 214, 255, 0.55); }
+.dsl-board-app :is(.dsl-key, .dsl-crumb-card) { border: 1px solid var(--dsl-line); border-radius: 10px; background: var(--dsl-card); box-shadow: none; }
+.dsl-board-app .dsl-key.on { border-color: rgba(159, 214, 255, 0.35); }
+.dsl-board-app .dsl-key-glyph { color: var(--dsl-ice); text-shadow: 0 0 10px rgba(159, 214, 255, 0.5); }
+.dsl-board-app .dsl-fm-name { font-family: var(--dsl-sans); font-size: 15px; font-weight: 600; color: var(--dsl-ink); }
+.dsl-board-app .dsl-fm-loc { font-family: var(--dsl-mono); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dsl-ice); }
+.dsl-board-app .dsl-crumb-node { border-color: var(--dsl-ice); }
+.dsl-board-app .dsl-crumb.on .dsl-crumb-node { background: var(--dsl-ice); box-shadow: 0 0 8px rgba(159, 214, 255, 0.6); }
+.dsl-board-app .dsl-veil-box { border: 1px solid var(--dsl-line-2); border-radius: 10px; background: rgba(4, 6, 10, 0.86); }
+.dsl-board-app .dsl-veil-text { font-family: var(--dsl-mono); font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dsl-ink-2); }
+.dsl-board-app .dsl-fm-name.dsl-unknown { font-family: var(--dsl-mono); font-size: 11px; font-weight: 400; font-style: normal; letter-spacing: 0.18em; text-transform: uppercase; color: var(--dsl-ink-3); }
