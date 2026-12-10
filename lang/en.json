@@ -53,7 +53,8 @@
       "Region": "Darkstar: Solar Line",
       "Scene": {
         "Directional": "Stranglet bound for the Sun; position unknown.",
-        "Estimated": "Stranglet, estimated position.",
+        "Unidentified": "Unknown incoming object bound for the Sun; position unknown.",
+        "Estimated": "Unknown incoming object, estimated position.",
         "Located": "Stranglet, position {pct}% of the path from the reference.",
         "Window": "Forecast window shaded near the Sun.",
         "Structure": "Remaining solar structure {pct}%.",
@@ -318,7 +319,7 @@
       },
       "Motion": {
         "Name": "Animated effects",
-        "Hint": "Sun surface, corona, plasma and stranglet animation. Automatic follows your system's reduce-motion preference; Always animates regardless.",
+        "Hint": "Sun surface, corona, plasma and approach animation. Automatic follows your system's reduce-motion preference; Always animates regardless.",
         "auto": "Automatic (follow system)",
         "on": "Always",
         "off": "Off"

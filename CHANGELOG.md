@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.5.1
+
+- **The strip doesn't name the stranglet before an exact date.** Its screen-reader description says "Unknown incoming object" with no forecast or a forecast window, and "Stranglet" from the exact date on. The animation setting's hint no longer names it either.
+
 ## 3.5.0
 
 - **Field kit: Astrogation.** With the Darkstar System Map active, the ☰ menu opens Astrogation, the 3D map of the Solar System. The map's threat layer reads only the forecast you have published to the party; your private schedule never leaves this module.

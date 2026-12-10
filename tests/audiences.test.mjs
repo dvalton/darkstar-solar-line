@@ -230,3 +230,14 @@ describe("two independent selectors", () => {
   });
 
 });
+
+test("the strip names the stranglet only once an exact date is published", () => {
+  const fmt = { date: (x) => String(x), dateTime: (x) => String(x), duration: (x) => String(x), au: (x) => String(x), ly: (x) => String(x) };
+  const text = (view) => { const m = buildModel(view, 1000, fmt); return `${m.sceneText} ${renderStrip(m, { id: "hud" })}`; };
+  for (const v of [
+    { v: 1, state: "none", data: {} },
+    { v: 1, state: "forecast", data: { start: 2000, end: 5000 } },
+    { v: 1, state: "forecast", data: { start: 2000, end: 5000, origin: 0 } }
+  ]) assert.ok(!/stranglet/i.test(text(v).replace(/dsl-stranglet[\w-]*/g, "")), v.state);
+  assert.match(buildModel({ v: 1, state: "exact", data: { impact: 5000 } }, 1000, fmt).sceneText, /^Stranglet/);
+});

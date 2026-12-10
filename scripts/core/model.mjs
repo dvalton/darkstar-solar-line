@@ -47,7 +47,7 @@ export function buildModel(view, now, fmt) {
         main: t("DSL.Hud.NoForecast"),
         sub: null,
         scene: { kind: "approach", directional: true, scale: false, stranglet: null, window: null },
-        sceneText: t("DSL.Hud.Scene.Directional"),
+        sceneText: t("DSL.Hud.Scene.Unidentified"), // not named the stranglet until an exact date is published
         detail: [row("Reading", t("DSL.Detail.NoForecastReading")), row("Unit", "—"), row("Reference", t("DSL.Detail.NoneDisclosed"))]
       };
 
@@ -105,7 +105,7 @@ export function buildModel(view, now, fmt) {
         main,
         sub,
         scene,
-        sceneText: [scaled ? t("DSL.Hud.Scene.Estimated") : t("DSL.Hud.Scene.Directional"), t("DSL.Hud.Scene.Window")].join(" "),
+        sceneText: [scaled ? t("DSL.Hud.Scene.Estimated") : t("DSL.Hud.Scene.Unidentified"), t("DSL.Hud.Scene.Window")].join(" "),
         detail
       };
     }
